@@ -6,7 +6,7 @@ import tower from '../assets/tower.jpg';
 import { useSession } from '../session';
 import { Brand, Field, Form } from '../ui';
 
-function AuthCard(props: { title: string; lead?: string; photo?: string; children: ReactNode }) {
+export function AuthCard(props: { title: string; lead?: string; photo?: string; children: ReactNode }) {
   return (
     <main className="split">
       <div className="photo" style={{ backgroundImage: `url(${props.photo ?? tower})` }}>
@@ -28,7 +28,7 @@ function AuthCard(props: { title: string; lead?: string; photo?: string; childre
   );
 }
 
-const PasswordInput = ({ name = 'password', isNew = false }) => (
+export const PasswordInput = ({ name = 'password', isNew = false }) => (
   <input
     name={name}
     type="password"
@@ -54,6 +54,7 @@ export function LoginPage() {
         </Field>
       </Form>
       <p><Link to="/forgot-password">Forgot your password?</Link></p>
+      <p>New resident? <Link to="/join">Register for your flat</Link></p>
     </AuthCard>
   );
 }

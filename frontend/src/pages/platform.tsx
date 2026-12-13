@@ -1,18 +1,20 @@
 import { Building2, CircleCheck, Plus, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api';
 import type { Society } from '../types';
 import { Badge, Field, formatDate, Form, Person, Stat, Table, usePaged } from '../ui';
 import { AuditTable } from './audit';
+import { PlanSelect } from './plans';
 import { Layout } from './layout';
 
-function PlatformLayout({ children }: { children: React.ReactNode }) {
+export function PlatformLayout({ children }: { children: React.ReactNode }) {
   return (
     <Layout
       area="platform"
       subtitle="Super Admin"
-      links={[['/platform/societies', 'Societies'], ['/platform/audit-log', 'Audit log']]}
-      later={['Dashboard', 'Plans', 'Subscriptions', 'Revenue', 'Support']}
+      links={[['/platform/societies', 'Societies'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
+      later={['Dashboard', 'Revenue', 'Support']}
     >
       {children}
     </Layout>
@@ -62,6 +64,7 @@ export function SocietiesPage() {
               const { emailSent } = await api<{ emailSent: boolean }>('/platform/societies', 'POST', {
                 ...d,
                 registrationDetails: d.registrationDetails || undefined,
+                planId: d.planId || undefined,
               });
               setNotice(emailSent
                 ? { ok: true, text: `${d.name} added. An invitation was sent to ${d.adminEmail}.` }
@@ -76,6 +79,7 @@ export function SocietiesPage() {
             <Field label="Registration details (optional)"><input name="registrationDetails" maxLength={500} /></Field>
             <Field label="Main admin's name"><input name="adminName" required maxLength={120} /></Field>
             <Field label="Main admin's email"><input name="adminEmail" type="email" required /></Field>
+            <PlanSelect optional />
           </Form>
         </div>
       )}
@@ -83,7 +87,7 @@ export function SocietiesPage() {
         list={list}
         empty="No societies yet."
         columns={[
-          ['Society', (s) => <Person name={s.name} sub={s.address} />],
+          ['Society', (s) => <Link to={`/platform/societies/${s.id}`}><Person name={s.name} sub={s.address} /></Link>],
           ['Added', (s) => formatDate(s.created_at)],
           ['Status', (s) => <Badge value={s.status} />],
         ]}

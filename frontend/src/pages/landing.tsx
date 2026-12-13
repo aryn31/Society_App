@@ -14,6 +14,7 @@ import { Brand } from '../ui';
 const FEATURES = [
   { icon: Users, title: 'Members and roles', text: 'Invite your committee, residents, guards and staff. Each sees only what their role allows.', ready: true },
   { icon: FileClock, title: 'Records that stay', text: 'Invitations, removals and other key actions are logged and stay with the society when the committee changes.', ready: true },
+  { icon: Building2, title: 'Flats and residents', text: 'Towers, flats, owners, tenants, family and vehicles, added one by one or from a spreadsheet.', ready: true },
   { icon: Receipt, title: 'Maintenance bills', text: 'Monthly bills, late fees, online or cash payments and receipts.', ready: false },
   { icon: MessageSquareWarning, title: 'Complaints', text: 'Raise with photos, assign to someone and follow the status.', ready: false },
   { icon: Wrench, title: 'Repairs and upkeep', text: 'Reminders before lift, pump and generator servicing is due.', ready: false },
@@ -22,7 +23,7 @@ const FEATURES = [
 
 const PEOPLE = [
   ['Committee', 'Run the society’s daily work from one place.'],
-  ['Residents', 'Keep up with your society and, later, pay bills and raise complaints.'],
+  ['Residents', 'See your flat, add family and vehicles and, later, pay bills and raise complaints.'],
   ['Security guards', 'A simple gate screen for visitors and deliveries (coming soon).'],
   ['Staff', 'See and update the jobs given to you (coming soon).'],
 ];
@@ -64,7 +65,7 @@ export function LandingPage() {
 
       <section id="features" className="land-wrap">
         <h2>What it does</h2>
-        <p className="muted">Member management is ready today. The rest is on the way.</p>
+        <p className="muted">Members, flats and residents are ready today. The rest is on the way.</p>
         <div className="features">
           {FEATURES.map(({ icon: Icon, title, text, ready }) => (
             <article key={title} className="card">
@@ -90,7 +91,7 @@ export function LandingPage() {
           <ul className="safety">
             <li><Building2 size={18} aria-hidden="true" />Each society’s data is kept separate.</li>
             <li><ShieldCheck size={18} aria-hidden="true" />People see only what their role allows.</li>
-            <li><KeyRound size={18} aria-hidden="true" />Access is by invitation.</li>
+            <li><KeyRound size={18} aria-hidden="true" />Access is by invitation or committee approval.</li>
           </ul>
         </div>
       </section>

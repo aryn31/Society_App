@@ -13,7 +13,74 @@ export type Role =
 
 export type SocietyStatus = 'setup' | 'active' | 'grace' | 'restricted' | 'suspended';
 
+export type Relation = 'owner' | 'tenant' | 'family';
+export type Period = 'monthly' | 'quarterly' | 'yearly';
+export type VehicleKind = 'car' | 'two_wheeler' | 'other';
+
+export interface EmergencyContact {
+  name: string;
+  phone: string;
+}
+
 export interface Database {
+  plan: {
+    id: Generated<string>;
+    name: string;
+    period: Period;
+    price_paise: number;
+    features: Generated<string[]>;
+    active: Generated<boolean>;
+    created_at: CreatedAt;
+  };
+  subscription: {
+    id: Generated<string>;
+    society_id: string;
+    plan_id: string;
+    starts_on: string;
+    ends_on: ColumnType<string, unknown, never>;
+    created_at: CreatedAt;
+  };
+  tower: { id: Generated<string>; society_id: string; name: string };
+  flat: {
+    id: Generated<string>;
+    society_id: string;
+    tower_id: string;
+    number: string;
+    floor: number | null;
+    type: string | null;
+    area_sqft: number | null;
+  };
+  occupancy: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    relation: Relation;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    lives_here: Generated<boolean>;
+    moved_in: Generated<string>;
+    moved_out: ColumnType<string | null, never, string>;
+  };
+  vehicle: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    number: string;
+    kind: VehicleKind;
+  };
+  email_code: { email: string; code_hash: string; attempts: Generated<number>; expires_at: Date };
+  join_request: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    user_id: string;
+    relation: Relation;
+    status: Generated<'pending' | 'approved' | 'rejected'>;
+    decided_by: ColumnType<string | null, never, string>;
+    decided_at: ColumnType<Date | null, never, Date>;
+    created_at: CreatedAt;
+  };
   app_user: {
     id: Generated<string>;
     email: string;
@@ -47,6 +114,9 @@ export interface Database {
     address: string;
     registration_details: string | null;
     status: Generated<SocietyStatus>;
+    rules: ColumnType<string | null, never, string | null>;
+    emergency_contacts: ColumnType<EmergencyContact[], never, string>;
+    join_code: ColumnType<string, never, unknown>;
     created_at: CreatedAt;
   };
   membership: {

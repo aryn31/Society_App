@@ -35,6 +35,9 @@ export class ErrorsFilter implements ExceptionFilter {
     } else if ((exception as { code?: string }).code === '23505') {
       status = 409;
       message = 'This record already exists';
+    } else if ((exception as { code?: string }).code === '23503') {
+      status = 409;
+      message = 'This is still in use, or refers to something that does not exist';
     } else {
       // Errors from the body parser carry their own 4xx status.
       const thrown = (exception as { status?: number }).status;

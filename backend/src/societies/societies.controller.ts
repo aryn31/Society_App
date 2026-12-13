@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, PlatformGuard, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
-import { CreateSocietyDto } from './societies.dto.js';
+import { CreateSocietyDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
 import { SocietiesService } from './societies.service.js';
 
 @ApiTags('me')
@@ -35,6 +35,21 @@ export class PlatformController {
     return this.societies.listAll(page);
   }
 
+  @Get('societies/:societyId')
+  detail(@Param('societyId', ParseUUIDPipe) societyId: string) {
+    return this.societies.platformDetail(societyId);
+  }
+
+  @Post('societies/:societyId/subscription') @HttpCode(204)
+  async subscribe(@Param('societyId', ParseUUIDPipe) societyId: string, @Body() body: SubscribeDto, @CurrentUser() user: Principal) {
+    await this.societies.subscribe(societyId, body, user.userId);
+  }
+
+  @Post('societies/:societyId/activate') @HttpCode(204)
+  async activate(@Param('societyId', ParseUUIDPipe) societyId: string, @CurrentUser() user: Principal) {
+    await this.societies.activate(societyId, user.userId);
+  }
+
   @Get('audit-log')
   auditLog(@Query() page: PageQuery) {
     return this.societies.auditForPlatform(page);
@@ -51,6 +66,21 @@ export class SocietyController {
   @Get() @RequirePermission('society.read')
   get(@Param('societyId') societyId: string) {
     return this.societies.get(societyId);
+  }
+
+  @Put() @HttpCode(204) @RequirePermission('society.manage')
+  async update(@Param('societyId') societyId: string, @Body() body: UpdateSocietyDto, @CurrentUser() user: Principal) {
+    await this.societies.update(societyId, body, user.userId);
+  }
+
+  @Get('join-code') @RequirePermission('join.review')
+  joinCode(@Param('societyId') societyId: string) {
+    return this.societies.joinCode(societyId);
+  }
+
+  @Post('join-code') @RequirePermission('society.manage')
+  renewJoinCode(@Param('societyId') societyId: string, @CurrentUser() user: Principal) {
+    return this.societies.renewJoinCode(societyId, user.userId);
   }
 
   @Get('audit-log') @RequirePermission('audit.read')

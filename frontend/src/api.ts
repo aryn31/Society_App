@@ -34,15 +34,17 @@ export function clearSession() {
 }
 
 async function send(path: string, method: string, body: unknown, token: string | null) {
+  // Files go as form data; the browser sets that content type itself.
+  const form = body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(BASE + path, {
       method,
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !form && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection.');

@@ -119,6 +119,30 @@ export function ConfirmButton({ label, confirm, run }: { label: string; confirm:
   );
 }
 
+/** Loads one resource; reload() fetches it again. */
+export function useLoad<T>(path: string) {
+  const [state, setState] = useState<{ path: string; data: T } | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setError(null);
+    api<T>(path).then(
+      (data) => current && setState({ path, data }),
+      (cause) => current && setError(cause),
+    );
+    return () => {
+      current = false;
+    };
+  }, [path, version]);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Never show what was loaded for a different path.
+  return { data: state?.path === path ? state.data : undefined, error, reload };
+}
+
+export const formatMoney = (paise: number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(paise / 100);
+
 const PAGE = 50;
 
 export function usePaged<T>(path: string) {
@@ -131,7 +155,7 @@ export function usePaged<T>(path: string) {
     let current = true;
     setError(null);
     // One extra row tells us whether there is a next page.
-    api<T[]>(`${path}?limit=${PAGE + 1}&offset=${offset}`).then(
+    api<T[]>(`${path}${path.includes('?') ? '&' : '?'}limit=${PAGE + 1}&offset=${offset}`).then(
       (rows) => current && setState({ rows: rows.slice(0, PAGE), more: rows.length > PAGE }),
       (cause) => current && setError(cause),
     );

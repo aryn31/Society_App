@@ -81,6 +81,17 @@ export class InvitationsService {
     return { id, token };
   }
 
+  /** Withdraws unused invitations, for example when a resident moves out. */
+  async revokeFor(tx: Tx, societyId: string, email: string, role: Role): Promise<void> {
+    await tx.updateTable('invitation').set({ revoked_at: new Date() })
+      .where('society_id', '=', societyId)
+      .where('email', '=', email)
+      .where('role', '=', role)
+      .where('accepted_at', 'is', null)
+      .where('revoked_at', 'is', null)
+      .execute();
+  }
+
   /** A failed email does not undo the invitation; it can be sent again. */
   async send(email: string, token: string): Promise<boolean> {
     try {

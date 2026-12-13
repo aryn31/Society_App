@@ -76,7 +76,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 /* App shell */
 .shell { display: grid; grid-template-columns: 16rem minmax(0, 1fr); min-height: 100vh; }
-.shell.platform { --accent: #4b3fa0; --accent-strong: #3b3185; --accent-soft: #eeecfa; --side: #1c1740; }
 aside { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1.4rem; padding: 1.3rem .9rem; background: var(--side); color: #fff; }
 .side-head { padding: 0 .5rem; }
 .side-head .subtitle { margin: .5rem 0 0; font-size: .82rem; opacity: .65; }
@@ -150,7 +149,8 @@ dd { margin: 0; font-weight: 500; }
   nav .later, .nav-title { display: none; }
   .account { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .6rem; }
   .account-actions { margin: 0; flex: none; }
-  .account-actions a, .account-actions button { padding: .4rem .6rem; }
+  .account-actions a, .account-actions button { padding: .4rem .6rem; white-space: nowrap; }
+  .account .person small { display: none; }
   .shell > main { padding: 1rem; }
   .hero { min-height: 11rem; padding: 1.1rem; }
   .hero h1 { font-size: 1.6rem; }
@@ -213,3 +213,22 @@ html { scroll-behavior: smooth; }
   .people li { grid-template-columns: 1fr; gap: .1rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Property, plans and settings */
+.actions { display: inline-flex; flex-wrap: wrap; gap: .5rem; }
+.filters { display: flex; gap: .6rem; margin: 0 0 .9rem; flex-wrap: wrap; }
+.filters input, .filters select { flex: 1; min-width: 10rem; width: auto; }
+.filters select { flex: 0 0 auto; }
+.spaced { margin: 1.6rem 0 .75rem; }
+.card > h2.spaced { margin-top: 1.6rem; }
+.steps { list-style: none; margin: 0 0 1rem; padding: 0; }
+.steps li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; color: var(--muted); }
+.steps li.done { color: var(--ink); }
+.steps li.done svg { color: #1f6b3a; }
+.rules { white-space: pre-line; margin-top: 0; }
+.activity li { align-items: center; }
+td { white-space: nowrap; }
+.join-code { font: 800 2rem/1.2 ui-monospace, monospace; letter-spacing: .12em; margin: 0 0 .5rem; }
+.badge.occupied { background: #e3f4e9; color: #1f6b3a; }
+.badge.retired { background: #eef0f2; color: var(--muted); }
+header h1 + p { margin: .2rem 0 0; }

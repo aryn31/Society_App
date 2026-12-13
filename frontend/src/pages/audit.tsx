@@ -8,12 +8,31 @@ const ACTIONS: Record<string, string> = {
   'invitation.revoked': 'Invitation withdrawn',
   'membership.ended': 'Member removed',
   'user.password_reset': 'Password reset',
+  'society.updated': 'Society details changed',
+  'society.activated': 'Society marked active',
+  'society.join_code_changed': 'New join code',
+  'subscription.started': 'Plan started',
+  'plan.created': 'Plan added',
+  'plan.updated': 'Plan changed',
+  'tower.created': 'Tower added',
+  'tower.deleted': 'Tower deleted',
+  'flat.created': 'Flat added',
+  'flat.updated': 'Flat changed',
+  'flat.deleted': 'Flat deleted',
+  'property.imported': 'Flats imported',
+  'occupancy.added': 'Resident added',
+  'occupancy.ended': 'Resident moved out',
+  'vehicle.added': 'Vehicle added',
+  'vehicle.removed': 'Vehicle removed',
+  'join.approved': 'Join request approved',
+  'join.rejected': 'Join request rejected',
 };
 
 export const actionName = (action: string) => ACTIONS[action] ?? action;
 
 const describe = (detail: AuditEntry['detail']) =>
-  [detail.name, detail.email, typeof detail.role === 'string' && detail.role.replace('_', ' ')]
+  [detail.name, detail.email, typeof detail.role === 'string' && detail.role.replace('_', ' '),
+    typeof detail.flats === 'number' && `${detail.flats} flats`]
     .filter(Boolean)
     .join(' · ');
 

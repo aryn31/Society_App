@@ -7,6 +7,8 @@ export interface Config {
   databaseUrl: string;
   jwtSecret: string;
   encryptionKey: Buffer;
+  /** Local development only: a fixed sign-in code for the sample platform owner. */
+  devOwnerCode?: string;
 }
 
 export function requireEnv(name: string): string {
@@ -27,5 +29,7 @@ export function loadConfig(): Config {
     databaseUrl: requireEnv('DATABASE_URL'),
     jwtSecret,
     encryptionKey,
+    // Ignored unless NODE_ENV is exactly "development".
+    devOwnerCode: process.env.NODE_ENV === 'development' ? process.env.DEV_OWNER_CODE : undefined,
   };
 }

@@ -6,11 +6,15 @@ import type { Database } from './schema.js';
 
 export type Tx = Transaction<Database>;
 
+// Calendar dates stay as "YYYY-MM-DD" text, free of time-zone shifts.
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
+
 /** What row-level security lets one transaction see. Empty means no tenant data. */
 export interface Scope {
   societyId?: string;
   userId?: string;
   inviteHash?: string;
+  joinCode?: string;
   platform?: boolean;
 }
 
@@ -48,6 +52,7 @@ export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
         set_config('app.society_id', ${scope.societyId ?? ''}, true),
         set_config('app.user_id', ${scope.userId ?? ''}, true),
         set_config('app.invite_hash', ${scope.inviteHash ?? ''}, true),
+        set_config('app.join_code', ${scope.joinCode ?? ''}, true),
         set_config('app.platform', ${scope.platform ? 'on' : ''}, true)`.execute(tx);
       return work(tx);
     });

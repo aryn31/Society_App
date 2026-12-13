@@ -11,6 +11,8 @@ import { hashPassword, UsersService } from '../auth/index.js';
 import { base32Encode, decrypt, encrypt, totpAt } from '../common/crypto.js';
 import { CONFIG, type Config } from '../config.js';
 import { DatabaseService, type Role, type SocietyStatus } from '../database/index.js';
+import { PlansService } from '../plans/index.js';
+import { ImportService, PropertyService } from '../property/index.js';
 
 // Shorter than the app allows for real users; acceptable for local sample data only.
 const PASSWORD = '123456';
@@ -82,10 +84,10 @@ try {
     const secret = decrypt(existing.totp_secret_enc!, config.encryptionKey);
     const now = Date.now();
     console.log(`${totpAt(secret, Math.floor(now / 30_000))}  (changes in ${30 - (Math.floor(now / 1000) % 30)}s)`);
-  } else if (existing) {
-    console.log('Sample data is already there. Nothing was changed.');
   } else {
-    await seed();
+    if (!existing) await seed();
+    else console.log('Sample accounts are already there.');
+    await seedSocietyData();
   }
 } finally {
   await app.close();
@@ -170,4 +172,59 @@ ${SOCIETIES.map((s) => `\n${s.name}\n${s.people.map(([email, , role]) => `  ${ro
 
 Invitations left open, to try accepting:
   ${links.join('\n  ')}`);
+}
+
+/** Plans, towers, flats and residents for the sample societies. Skips what already exists. */
+async function seedSocietyData() {
+  const plans = app.get(PlansService);
+  const imports = app.get(ImportService);
+  const property = app.get(PropertyService);
+  const owner = (await db.run({}, (tx) => users.findByEmail(tx, OWNER)))!;
+
+  if (!(await plans.list()).length) {
+    for (const [name, period, pricePaise] of [['Basic', 'monthly', 150000], ['Standard', 'quarterly', 420000], ['Premium', 'yearly', 1500000]] as const) {
+      await plans.create({ name, period, pricePaise }, owner.id);
+    }
+    console.log('Added sample plans.');
+  }
+
+  const flats: Record<string, string> = {
+    'Sample Heights': `tower,flat,floor,type,area_sqft,owner_name,owner_email
+A,101,1,2BHK,950,Asha Kulkarni,admin@sample.test
+A,102,1,2BHK,950,Ravi Deshpande,resident@sample.test
+A,201,2,3BHK,1350,Sanjay Gupta,
+A,202,2,3BHK,1350,,
+B,104,1,1BHK,620,Joseph Mathew,resident3@sample.test
+B,302,3,2BHK,950,Neha Joshi,newresident@sample.test
+C,401,4,3BHK,1400,,`,
+    'Demo Residency': `tower,flat,floor,type,area_sqft,owner_name,owner_email
+P,101,1,2BHK,900,Lata Iyer,resident@demo.test
+P,102,1,2BHK,900,,`,
+  };
+
+  const all = await db.run({ platform: true }, (tx) => tx.selectFrom('society').select(['id', 'name']).execute());
+  for (const society of all) {
+    const csv = flats[society.name];
+    if (!csv || (await property.summary(society.id)).flats > 0) continue;
+    await imports.run(society.id, Buffer.from(csv), owner.id);
+    const [plan] = (await plans.list()).filter((p) => p.name === (society.name === 'Sample Heights' ? 'Standard' : 'Basic'));
+    if (plan) await db.run({ platform: true }, (tx) => plans.subscribe(tx, society.id, plan.id, undefined, owner.id));
+    if (society.name === 'Sample Heights') {
+      const [flat] = await property.listFlats(society.id, { search: 'A-201', limit: 1, offset: 0 });
+      await property.addResident(society.id, flat!.id, { name: 'Farah Khan', email: 'resident2@sample.test', relation: 'tenant' }, owner.id);
+      const [ravi] = await property.listFlats(society.id, { search: 'A-102', limit: 1, offset: 0 });
+      await property.addResident(society.id, ravi!.id, { name: 'Anita Deshpande', relation: 'family' }, owner.id);
+      await property.addVehicle(society.id, ravi!.id, { number: 'MH12AB1234', kind: 'car' }, owner.id);
+      await db.run({ societyId: society.id }, (tx) =>
+        tx.updateTable('society')
+          .set({
+            rules: 'Keep the gate area clear.\nQuiet hours are 10 pm to 7 am.',
+            emergency_contacts: JSON.stringify([{ name: 'Fire', phone: '101' }, { name: 'Ambulance', phone: '108' }]),
+          })
+          .where('id', '=', society.id)
+          .execute(),
+      );
+    }
+    console.log(`Added flats and residents to ${society.name}.`);
+  }
 }

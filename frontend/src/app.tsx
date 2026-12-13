@@ -3,11 +3,15 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
+import { JoinPage } from './pages/join';
 import { LandingPage } from './pages/landing';
 import { PlatformAuditPage, SocietiesPage } from './pages/platform';
+import { PlansPage, PlatformSocietyPage } from './pages/plans';
+import { FlatPage, MyFlatPage, PropertyPage } from './pages/property';
+import { RequestsPage, SettingsPage } from './pages/settings';
 import { MembersPage, SocietyAuditPage, SocietyOverviewPage } from './pages/society';
 import { SessionProvider, useSession } from './session';
-import { Brand } from './ui';
+import { Brand, useLoad } from './ui';
 
 function SignedIn({ children }: { children: ReactNode }) {
   const { me, loading, error, reload, signOut } = useSession();
@@ -37,7 +41,7 @@ function Home({ choose = false }) {
       <div className="card">
         <Brand />
         <h1>{areas.length ? 'Choose where to go' : 'No access yet'}</h1>
-        {!areas.length && <p>Your account is not linked to a society. Ask your committee for an invitation.</p>}
+        {!areas.length && <NoAccess />}
         <ul className="areas">
           {areas.map((a) => (
             <li key={a.to}><Link to={a.to}>{a.label}<ChevronRight size={18} aria-hidden="true" /></Link></li>
@@ -47,6 +51,14 @@ function Home({ choose = false }) {
       </div>
     </main>
   );
+}
+
+function NoAccess() {
+  const requests = useLoad<{ status: string }[]>('/me/join-requests').data;
+  if (requests?.[0]?.status === 'pending') {
+    return <p>Your request is waiting for the committee to approve it. Come back after they do.</p>;
+  }
+  return <p>Your account is not linked to a society. Ask your committee for an invitation or join code.</p>;
 }
 
 function PlatformOnly({ children }: { children: ReactNode }) {
@@ -62,14 +74,22 @@ export function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/join" element={<JoinPage />} />
           <Route path="/" element={<LandingPage />} />
           <Route path="/home" element={<SignedIn><Home /></SignedIn>} />
           <Route path="/choose" element={<SignedIn><Home choose /></SignedIn>} />
           <Route path="/platform/societies" element={<SignedIn><PlatformOnly><SocietiesPage /></PlatformOnly></SignedIn>} />
+          <Route path="/platform/societies/:societyId" element={<SignedIn><PlatformOnly><PlatformSocietyPage /></PlatformOnly></SignedIn>} />
+          <Route path="/platform/plans" element={<SignedIn><PlatformOnly><PlansPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />
           <Route path="/society/:societyId" element={<SignedIn><SocietyOverviewPage /></SignedIn>} />
           <Route path="/society/:societyId/members" element={<SignedIn><MembersPage /></SignedIn>} />
           <Route path="/society/:societyId/audit-log" element={<SignedIn><SocietyAuditPage /></SignedIn>} />
+          <Route path="/society/:societyId/my-flat" element={<SignedIn><MyFlatPage /></SignedIn>} />
+          <Route path="/society/:societyId/property" element={<SignedIn><PropertyPage /></SignedIn>} />
+          <Route path="/society/:societyId/property/:flatId" element={<SignedIn><FlatPage /></SignedIn>} />
+          <Route path="/society/:societyId/requests" element={<SignedIn><RequestsPage /></SignedIn>} />
+          <Route path="/society/:societyId/settings" element={<SignedIn><SettingsPage /></SignedIn>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SessionProvider>

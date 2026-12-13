@@ -1,18 +1,18 @@
-import { Home, MailPlus, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { Building2, DoorClosed, DoorOpen, Home, MailPlus, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
-import { ROLE_NAMES, type AuditEntry, type Invitation, type Member, type Role, type Society } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, Form, Person, Stat, Table, usePaged } from '../ui';
+import { ROLE_NAMES, type AuditEntry, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
+import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTable } from './audit';
 import { Layout } from './layout';
 
 // What is shown follows the roles; the server enforces them.
 const CAN_SEE_MEMBERS: Role[] = ['society_admin', 'treasurer', 'committee'];
 
-function useSociety() {
+export function useSociety() {
   const { societyId } = useParams();
   const membership = useSession().me?.societies.find((s) => s.id === societyId);
   const roles = membership?.roles ?? [];
@@ -20,23 +20,28 @@ function useSociety() {
     membership,
     roles,
     base: `/societies/${societyId}`,
+    path: `/society/${societyId}`,
     isAdmin: roles.includes('society_admin'),
     seesMembers: roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
+    reviewsJoins: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    mayHaveFlat: roles.some((r) => r !== 'guard' && r !== 'staff'),
   };
 }
 
-function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, base, isAdmin, seesMembers } = useSociety();
+export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
+  const { membership, path, isAdmin, seesMembers, reviewsJoins, mayHaveFlat } = useSociety();
   if (!membership || !allowed) return <Navigate to="/home" replace />;
-  const links: [string, string][] = [[`/society${base.slice('/societies'.length)}`, 'Overview']];
-  if (seesMembers) links.push([`${links[0]![0]}/members`, 'Members']);
-  if (isAdmin) links.push([`${links[0]![0]}/audit-log`, 'Audit log']);
+  const links: [string, string][] = [[path, 'Overview']];
+  if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
+  if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/members`, 'Members']);
+  if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
+  if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit log']);
   return (
     <Layout
       area="society"
       subtitle={membership.name}
       links={links}
-      later={['Property', 'Billing', 'Complaints', 'Maintenance', 'Staff & Vendors', 'Community']}
+      later={['Billing', 'Complaints', 'Maintenance', 'Staff & Vendors', 'Community']}
     >
       {children}
     </Layout>
@@ -67,6 +72,7 @@ export function SocietyOverviewPage() {
       </div>
       <ErrorNote error={error} />
       {!society && !error && <p className="muted">Loading…</p>}
+      {seesMembers && <FlatNumbers key={`f${base}`} base={base} />}
       {seesMembers && <Numbers key={base} base={base} isAdmin={isAdmin} />}
       {society && (
         <div className="columns">
@@ -79,10 +85,33 @@ export function SocietyOverviewPage() {
               <dt>Your role</dt><dd>{roles.map((r) => ROLE_NAMES[r]).join(', ')}</dd>
             </dl>
           </section>
+          {(society.rules || society.emergency_contacts.length > 0) && (
+            <section className="card">
+              <h2>Rules and emergency contacts</h2>
+              {society.rules && <p className="rules">{society.rules}</p>}
+              <ul className="activity">
+                {society.emergency_contacts.map((c, i) => (
+                  <li key={i}><strong>{c.name}</strong><a href={`tel:${c.phone}`}>{c.phone}</a></li>
+                ))}
+              </ul>
+            </section>
+          )}
           {isAdmin && <Activity key={base} base={base} />}
         </div>
       )}
     </SocietyLayout>
+  );
+}
+
+function FlatNumbers({ base }: { base: string }) {
+  const { data } = useLoad<PropertySummary>(`${base}/property-summary`);
+  if (!data) return null;
+  return (
+    <div className="stats">
+      <Stat icon={<Building2 size={20} />} label="Flats" value={data.flats} />
+      <Stat icon={<DoorClosed size={20} />} label="Occupied" value={data.occupied} />
+      <Stat icon={<DoorOpen size={20} />} label="Vacant" value={data.vacant} />
+    </div>
   );
 }
 
@@ -109,7 +138,7 @@ function Numbers({ base, isAdmin }: { base: string; isAdmin: boolean }) {
   return (
     <div className="stats">
       <Stat icon={<Users size={20} />} label="People" value={people()} />
-      <Stat icon={<Home size={20} />} label="Residents" value={people('resident')} />
+      <Stat icon={<Home size={20} />} label="Resident accounts" value={people('resident')} />
       <Stat icon={<ShieldCheck size={20} />} label="Security guards" value={people('guard')} />
       {data.pending !== null && (
         <Stat icon={<MailPlus size={20} />} label="Open invitations" value={data.pending} />

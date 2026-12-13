@@ -1,6 +1,41 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize, IsArray, IsEmail, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested,
+} from 'class-validator';
 import { Email, Trim } from '../common/transforms.js';
+
+export class SubscribeDto {
+  @ApiProperty() @IsUUID()
+  planId: string;
+
+  @ApiPropertyOptional({ description: 'Defaults to today' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsISO8601({ strict: true })
+  startsOn?: string;
+}
+
+export class EmergencyContactDto {
+  @ApiProperty() @Trim() @IsString() @Length(1, 80)
+  name: string;
+
+  @ApiProperty() @Trim() @Matches(/^\+?[0-9 ()-]{3,20}$/, { message: 'phone must be a phone number' })
+  phone: string;
+}
+
+export class UpdateSocietyDto {
+  @ApiProperty() @Trim() @IsString() @Length(1, 500)
+  address: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(500)
+  registrationDetails?: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(20_000)
+  rules?: string;
+
+  @ApiProperty({ type: [EmergencyContactDto] })
+  @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => EmergencyContactDto)
+  emergencyContacts: EmergencyContactDto[];
+}
 
 export class CreateSocietyDto {
   @ApiProperty() @Trim() @IsString() @Length(1, 160)
@@ -17,4 +52,7 @@ export class CreateSocietyDto {
 
   @ApiProperty() @Trim() @IsString() @Length(1, 120)
   adminName: string;
+
+  @ApiPropertyOptional() @IsOptional() @IsUUID()
+  planId?: string;
 }

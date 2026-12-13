@@ -1,6 +1,6 @@
 import {
   Building2, CreditCard, FileClock, Home, LifeBuoy, LogOut, Megaphone, MessageSquareWarning,
-  Receipt, Repeat, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
+  DoorOpen, Receipt, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { useSession } from '../session';
 import { Brand, Person } from '../ui';
 
 const ICONS: Record<string, LucideIcon> = {
-  Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
+  'My flat': DoorOpen, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
   Property: Building2, Billing: Receipt, Complaints: MessageSquareWarning, Maintenance: Wrench,
   'Staff & Vendors': HardHat, Community: Megaphone, Dashboard: LayoutDashboard, Plans: CreditCard,
   Subscriptions: Repeat, Revenue: TrendingUp, Support: LifeBuoy,

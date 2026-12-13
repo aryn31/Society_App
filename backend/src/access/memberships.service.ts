@@ -50,6 +50,30 @@ export class MembershipsService {
     });
   }
 
+  /** Adds a role inside the caller's society transaction; does nothing if already held. */
+  async grant(tx: Tx, societyId: string, userId: string, role: Role): Promise<void> {
+    await tx.insertInto('membership')
+      .values({ society_id: societyId, user_id: userId, role })
+      .onConflict((oc) => oc.columns(['society_id', 'user_id', 'role']).where('ended_at', 'is', null).doNothing())
+      .execute();
+  }
+
+  async endRole(tx: Tx, societyId: string, userId: string, role: Exclude<Role, 'society_admin'>): Promise<void> {
+    await tx.updateTable('membership').set({ ended_at: new Date() })
+      .where('society_id', '=', societyId)
+      .where('user_id', '=', userId)
+      .where('role', '=', role)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+
+  async count(tx: Tx, societyId: string, role: Role): Promise<number> {
+    const rows = await tx.selectFrom('membership').select('id')
+      .where('society_id', '=', societyId).where('role', '=', role).where('ended_at', 'is', null)
+      .execute();
+    return rows.length;
+  }
+
   /** Ends access at once; the row stays as history. */
   async end(societyId: string, membershipId: string, actorUserId: string): Promise<void> {
     await this.db.run({ societyId }, async (tx) => {

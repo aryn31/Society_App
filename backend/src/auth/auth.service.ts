@@ -10,6 +10,8 @@ import { hashPassword, UsersService, verifyPassword } from './users.service.js';
 
 const SESSION_DAYS = 30;
 const RESET_MINUTES = 60;
+/** The only account the development code works for. */
+const SAMPLE_OWNER = 'owner@societyhub.test';
 
 export interface Tokens {
   accessToken: string;
@@ -50,7 +52,9 @@ export class AuthService {
     if (!user || !ok) throw invalid;
 
     return this.db.run({}, async (tx) => {
-      if (user.is_platform_owner) {
+      const devCode =
+        user.email === SAMPLE_OWNER && this.config.devOwnerCode !== undefined && code === this.config.devOwnerCode;
+      if (user.is_platform_owner && !devCode) {
         const secret = decrypt(user.totp_secret_enc!, this.config.encryptionKey);
         const step = code ? matchTotp(secret, code) : null;
         if (step === null) throw invalid;

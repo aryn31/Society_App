@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openApiDocument } from '../src/app.setup.js';
+import { CONFIG, type Config } from '../src/config.js';
 import { DatabaseService } from '../src/database/index.js';
 import {
   accept, addMember, adminQuery, adminUrl, bearer, clearRateLimits, createOwner, createSociety,
@@ -30,7 +31,7 @@ afterAll(() => h?.app.close());
 describe('tenant isolation', () => {
   // Built from the API description, so new society routes are covered automatically.
   it('refuses another society on every society route', async () => {
-    const paths = Object.entries(openApiDocument(h.app).paths).filter(([p]) => p.includes('{societyId}'));
+    const paths = Object.entries(openApiDocument(h.app).paths).filter(([p]) => p.includes('{societyId}') && !p.startsWith('/v1/platform/'));
     expect(paths.length).toBeGreaterThan(0);
     for (const [path, operations] of paths) {
       for (const method of Object.keys(operations) as ('get' | 'post' | 'patch' | 'put' | 'delete')[]) {
@@ -182,6 +183,26 @@ describe('sign-in and sessions', () => {
     const code = other.code();
     await attempt(code).expect(200);
     await attempt(code).expect(401);
+  });
+
+  it('accepts the fixed development code only for the sample owner', async () => {
+    const config = h.app.get<Config>(CONFIG);
+    const sample = await createOwner(h, 'owner@societyhub.test');
+    const real = await createOwner(h, 'real@platform.test');
+    const attempt = (email: string, code: string) =>
+      h.http.post('/v1/auth/login').send({ email, password: PASSWORD, code });
+    // Unset outside development, so the code means nothing here.
+    expect(config.devOwnerCode).toBeUndefined();
+    const fixed = [sample.code(), real.code()].includes('000000') ? '111111' : '000000';
+    await attempt(sample.email, fixed).expect(401);
+    config.devOwnerCode = fixed;
+    try {
+      await attempt(sample.email, fixed).expect(200);
+      await attempt(sample.email, fixed).expect(200);
+      await attempt(real.email, fixed).expect(401);
+    } finally {
+      config.devOwnerCode = undefined;
+    }
   });
 
   it('does not reveal whether an account exists', async () => {
