@@ -1,0 +1,52 @@
+# SocietyHub API
+
+Backend for SocietyHub. Requirements are in [PRD.md](../PRD.md).
+
+## Run it
+
+Needs Node 22 or later and Docker.
+
+```sh
+npm install
+npm run setup:env     # creates .env with random secrets
+npm run db:up         # PostgreSQL on port 5440
+npm run migrate
+npm run create-owner -- you@example.com "Your Name"
+npm run dev           # http://localhost:3100/v1  (API docs at /v1/docs)
+```
+
+`create-owner` prints a password and an authenticator key once. Emails (invites,
+password resets) are printed to the server log in development.
+
+## Test
+
+```sh
+npm run db:up
+npm test              # recreates the societyhub_test database each run
+```
+
+## Layout
+
+| Folder | Owns |
+|---|---|
+| `src/auth` | users, sessions, password reset, rate limits |
+| `src/access` | memberships, invitations, role permissions |
+| `src/societies` | societies, platform and society endpoints |
+| `src/audit` | append-only audit log |
+| `src/mail` | outgoing email |
+| `src/database` | connection, scoping, migrations |
+
+## Rules for new code
+
+- Import another module only through its `index.ts` (a test enforces this).
+- Reach the database only through `DatabaseService.run(scope, ...)`.
+- A new society-owned table needs `society_id`, row-level security policies and
+  explicit grants in its migration.
+- A new society route needs `SocietyGuard` and `@RequirePermission`.
+
+## Before production
+
+- Add an email provider. Production start is deliberately blocked without one.
+- Set Express `trust proxy` to match the load balancer, or IP rate limits will
+  see every request as coming from the proxy.
+- Add backups, a cleanup job for expired rows, and response types in the OpenAPI file.

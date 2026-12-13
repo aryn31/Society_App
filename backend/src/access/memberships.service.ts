@@ -1,0 +1,84 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { AuditService } from '../audit/index.js';
+import { UsersService } from '../auth/index.js';
+import { DatabaseService, type Role, type Tx } from '../database/index.js';
+
+@Injectable()
+export class MembershipsService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly users: UsersService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async rolesOf(societyId: string, userId: string): Promise<Role[]> {
+    const rows = await this.db.run({ societyId }, (tx) =>
+      tx.selectFrom('membership').select('role')
+        .where('society_id', '=', societyId)
+        .where('user_id', '=', userId)
+        .where('ended_at', 'is', null)
+        .execute(),
+    );
+    return rows.map((row) => row.role);
+  }
+
+  /** The caller's own memberships, across societies. */
+  ownMemberships(tx: Tx, userId: string) {
+    return tx.selectFrom('membership').select(['id', 'society_id', 'role'])
+      .where('user_id', '=', userId)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+
+  list(societyId: string, page: { limit: number; offset: number }) {
+    return this.db.run({ societyId }, async (tx) => {
+      const rows = await tx.selectFrom('membership').select(['id', 'user_id', 'role', 'created_at'])
+        .where('society_id', '=', societyId)
+        .where('ended_at', 'is', null)
+        .orderBy('created_at').orderBy('id')
+        .limit(page.limit).offset(page.offset)
+        .execute();
+      const users = await this.users.findPublicByIds(tx, rows.map((row) => row.user_id));
+      const byId = new Map(users.map((user) => [user.id, user]));
+      return rows.map((row) => ({
+        id: row.id,
+        role: row.role,
+        since: row.created_at,
+        name: byId.get(row.user_id)?.name,
+        email: byId.get(row.user_id)?.email,
+      }));
+    });
+  }
+
+  /** Ends access at once; the row stays as history. */
+  async end(societyId: string, membershipId: string, actorUserId: string): Promise<void> {
+    await this.db.run({ societyId }, async (tx) => {
+      // Locked so two admins cannot remove each other at the same moment.
+      const admins = await tx.selectFrom('membership').select('id')
+        .where('society_id', '=', societyId)
+        .where('role', '=', 'society_admin')
+        .where('ended_at', 'is', null)
+        .orderBy('id')
+        .forUpdate()
+        .execute();
+      const target = await tx.selectFrom('membership').select(['id', 'role', 'user_id'])
+        .where('id', '=', membershipId)
+        .where('society_id', '=', societyId)
+        .where('ended_at', 'is', null)
+        .executeTakeFirst();
+      if (!target) throw new NotFoundException('Member not found');
+      if (target.role === 'society_admin' && admins.length <= 1) {
+        throw new ConflictException('A society must keep at least one admin');
+      }
+      await tx.updateTable('membership').set({ ended_at: new Date() }).where('id', '=', target.id).execute();
+      await this.audit.record(tx, {
+        societyId,
+        actorUserId,
+        action: 'membership.ended',
+        entityType: 'membership',
+        entityId: target.id,
+        detail: { userId: target.user_id, role: target.role },
+      });
+    });
+  }
+}

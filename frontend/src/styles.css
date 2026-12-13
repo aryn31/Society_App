@@ -1,0 +1,77 @@
+:root { --accent: #2e5e6b; --ink: #1d2329; --muted: #6b747c; --line: #e3e7ea; --bg: #f5f6f8; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); background: var(--bg); }
+h1 { font-size: 1.35rem; margin: 0; }
+h2 { font-size: 1rem; margin: 1.5rem 0 .6rem; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.center { text-align: center; margin-top: 20vh; }
+
+button { font: inherit; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { border-color: #b3403a; color: #b3403a; }
+input, select, textarea { font: inherit; width: 100%; padding: .45rem .6rem; border: 1px solid #cfd5da; border-radius: 6px; background: #fff; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.field { display: block; margin-bottom: .8rem; }
+.field span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .25rem; }
+.check { display: flex; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+.check input { width: auto; }
+
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem; }
+.card.narrow { max-width: 30rem; margin-bottom: 1rem; }
+.note { padding: .6rem .8rem; border-radius: 6px; margin-bottom: .9rem; }
+.note ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.note.error { background: #fbe9e8; color: #8c2f2a; }
+.note.success { background: #e6f4ea; color: #256236; }
+.note.warning { background: #fdf1d8; color: #7a5a12; }
+.inline-error { color: #8c2f2a; font-size: .85rem; margin-left: .5rem; }
+
+.auth { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+.auth .card { width: min(24rem, 100%); }
+.auth .brand { margin: 0 0 .5rem; color: var(--accent); }
+.auth h1 { margin-bottom: 1rem; }
+.auth button.primary { width: 100%; }
+.areas { list-style: none; padding: 0; }
+.areas li { padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; font-size: 1.15rem; }
+
+.shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; }
+.shell.platform { --accent: #3b2f68; }
+aside { background: var(--accent); color: #fff; padding: 1rem .75rem; display: flex; flex-direction: column; }
+aside .brand, aside .subtitle { margin: 0 .5rem; }
+aside .subtitle { font-size: .8rem; opacity: .75; margin-bottom: 1rem; }
+nav { display: flex; flex-direction: column; gap: .2rem; }
+nav a, nav .later { color: #fff; text-decoration: none; padding: .4rem .6rem; border-radius: 6px; }
+nav a.active { background: rgb(255 255 255 / .18); }
+nav a:hover { background: rgb(255 255 255 / .1); }
+nav .later { opacity: .45; }
+aside :focus-visible { outline-color: #fff; }
+.account { margin-top: auto; padding: .5rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.account span { width: 100%; }
+.account a { color: #fff; }
+
+.shell > main { padding: 1.5rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: .8rem; color: var(--muted); font-weight: 600; }
+th, td { padding: .55rem .6rem; border-bottom: 1px solid var(--line); }
+.pager { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .8rem; }
+dl { display: grid; grid-template-columns: 8rem 1fr; gap: .6rem; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.badge { display: inline-block; padding: .05rem .55rem; border-radius: 99px; font-size: .78rem; text-transform: capitalize; background: #fdf1d8; color: #7a5a12; }
+.badge.active { background: #e6f4ea; color: #256236; }
+.badge.restricted, .badge.suspended { background: #fbe9e8; color: #8c2f2a; }
+
+@media (max-width: 700px) {
+  .shell { display: block; }
+  aside { padding: .75rem; }
+  nav { flex-direction: row; flex-wrap: wrap; }
+  nav .later { display: none; }
+  .account { margin-top: .5rem; }
+  .account span { width: auto; }
+  .shell > main { padding: 1rem; }
+}

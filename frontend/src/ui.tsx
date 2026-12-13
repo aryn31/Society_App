@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { api, ApiError } from './api';
+
+export const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+export function ErrorNote({ error }: { error: unknown }) {
+  if (!error) return null;
+  const details = error instanceof ApiError ? error.details : [];
+  return (
+    <div className="note error" role="alert">
+      {(error as Error).message}
+      {details.length > 0 && <ul>{details.map((d) => <li key={d}>{d}</li>)}</ul>}
+    </div>
+  );
+}
+
+export const Badge = ({ value }: { value: string }) => <span className={`badge ${value}`}>{value}</span>;
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+/** Submits once at a time and shows the failure next to the form. */
+export function Form(props: {
+  submit: (data: Record<string, string>, form: HTMLFormElement) => Promise<void>;
+  button: string;
+  children: ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setError(null);
+    try {
+      await props.submit(Object.fromEntries(new FormData(form)) as Record<string, string>, form);
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={onSubmit}>
+      {props.children}
+      <ErrorNote error={error} />
+      <button className="primary" disabled={busy}>{busy ? 'Please wait…' : props.button}</button>
+    </form>
+  );
+}
+
+/** Asks for a second click before doing something that cannot be undone. */
+export function ConfirmButton({ label, confirm, run }: { label: string; confirm: string; run: () => Promise<void> }) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function click() {
+    if (!armed) return setArmed(true);
+    setBusy(true);
+    setError(null);
+    try {
+      await run();
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+      setArmed(false);
+    }
+  }
+  return (
+    <>
+      <button className={armed ? 'danger' : ''} disabled={busy} onClick={click} onBlur={() => setArmed(false)}>
+        {armed ? confirm : label}
+      </button>
+      {error && <span className="inline-error" role="alert">{error}</span>}
+    </>
+  );
+}
+
+const PAGE = 50;
+
+export function usePaged<T>(path: string) {
+  const [state, setState] = useState<{ rows: T[]; more: boolean } | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [error, setError] = useState<unknown>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    setError(null);
+    // One extra row tells us whether there is a next page.
+    api<T[]>(`${path}?limit=${PAGE + 1}&offset=${offset}`).then(
+      (rows) => current && setState({ rows: rows.slice(0, PAGE), more: rows.length > PAGE }),
+      (cause) => current && setError(cause),
+    );
+    return () => {
+      current = false;
+    };
+  }, [path, offset, version]);
+
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  return { rows: state?.rows, more: state?.more ?? false, offset, setOffset, error, reload };
+}
+
+export function Table<T extends { id: string }>(props: {
+  list: ReturnType<typeof usePaged<T>>;
+  columns: [string, (row: T) => ReactNode][];
+  empty: string;
+}) {
+  const { rows, more, offset, setOffset, error } = props.list;
+  return (
+    <div className="card">
+      <ErrorNote error={error} />
+      {!rows && !error && <p className="muted">Loading…</p>}
+      {rows?.length === 0 && <p className="muted">{props.empty}</p>}
+      {rows && rows.length > 0 && (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>{props.columns.map(([title]) => <th key={title}>{title}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>{props.columns.map(([title, cell]) => <td key={title}>{cell(row)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {(offset > 0 || more) && (
+        <div className="pager">
+          <button disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Previous</button>
+          <button disabled={!more} onClick={() => setOffset(offset + PAGE)}>Next</button>
+        </div>
+      )}
+    </div>
+  );
+}
