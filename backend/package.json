@@ -16,7 +16,9 @@
     "create-owner": "npm run build && node --env-file=.env dist/cli/create-platform-owner.js",
     "start": "node --env-file=.env dist/main.js",
     "dev": "npm run build && node --env-file=.env --watch dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "npm run build && node --env-file=.env dist/cli/seed.js",
+    "owner-code": "node --env-file=.env dist/cli/seed.js --code"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

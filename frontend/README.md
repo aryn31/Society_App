@@ -12,3 +12,8 @@ npm run build
 Covers what the API offers today: sign-in, invitations, password reset,
 societies, members and audit logs. Items marked "later" in the menu have no API yet.
 Set `VITE_API_URL` if the API is on another address.
+
+## Photos
+
+Web-sized copies in `src/assets` of the Pexels photos in `../docs`, by Alan Cabello,
+Nikoosan and Plasticlines.

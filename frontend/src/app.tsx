@@ -1,9 +1,13 @@
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
+import { LandingPage } from './pages/landing';
 import { PlatformAuditPage, SocietiesPage } from './pages/platform';
 import { MembersPage, SocietyAuditPage, SocietyOverviewPage } from './pages/society';
 import { SessionProvider, useSession } from './session';
+import { Brand } from './ui';
 
 function SignedIn({ children }: { children: ReactNode }) {
   const { me, loading, error, reload, signOut } = useSession();
@@ -29,12 +33,16 @@ function Home({ choose = false }) {
   ];
   if (!choose && areas.length === 1) return <Navigate to={areas[0]!.to} replace />;
   return (
-    <main className="auth">
+    <main className="backdrop" style={{ backgroundImage: `url(${countryside})` }}>
       <div className="card">
-        <p className="brand">SocietyHub</p>
+        <Brand />
         <h1>{areas.length ? 'Choose where to go' : 'No access yet'}</h1>
         {!areas.length && <p>Your account is not linked to a society. Ask your committee for an invitation.</p>}
-        <ul className="areas">{areas.map((a) => <li key={a.to}><Link to={a.to}>{a.label}</Link></li>)}</ul>
+        <ul className="areas">
+          {areas.map((a) => (
+            <li key={a.to}><Link to={a.to}>{a.label}<ChevronRight size={18} aria-hidden="true" /></Link></li>
+          ))}
+        </ul>
         <button onClick={() => void signOut()}>Sign out</button>
       </div>
     </main>
@@ -42,7 +50,7 @@ function Home({ choose = false }) {
 }
 
 function PlatformOnly({ children }: { children: ReactNode }) {
-  return useSession().me?.platformOwner ? children : <Navigate to="/" replace />;
+  return useSession().me?.platformOwner ? children : <Navigate to="/home" replace />;
 }
 
 export function App() {
@@ -54,7 +62,8 @@ export function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={<SignedIn><Home /></SignedIn>} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/home" element={<SignedIn><Home /></SignedIn>} />
           <Route path="/choose" element={<SignedIn><Home choose /></SignedIn>} />
           <Route path="/platform/societies" element={<SignedIn><PlatformOnly><SocietiesPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />

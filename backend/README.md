@@ -18,6 +18,15 @@ npm run dev           # http://localhost:3100/v1  (API docs at /v1/docs)
 `create-owner` prints a password and an authenticator key once. Emails (invites,
 password resets) are printed to the server log in development.
 
+## Sample data
+
+```sh
+npm run seed         # two societies with users in every role (local database only)
+npm run owner-code   # current sign-in code for owner@societyhub.test
+```
+
+Every sample account uses the password `123456`.
+
 ## Test
 
 ```sh

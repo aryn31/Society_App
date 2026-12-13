@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Building2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { api, ApiError } from './api';
 
 export const formatDate = (value: string) =>
@@ -6,6 +8,36 @@ export const formatDate = (value: string) =>
 
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+export const Logo = () => (
+  <span className="logo" aria-hidden="true"><Building2 size={18} /></span>
+);
+
+/** The product name; always leads to the public landing page. */
+export const Brand = ({ className = '' }) => (
+  <Link to="/" className={`brand ${className}`}><Logo /> SocietyHub</Link>
+);
+
+export const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
+
+export function Person({ name, sub }: { name: string; sub?: string }) {
+  return (
+    <span className="person">
+      <span className="avatar" aria-hidden="true">{initials(name)}</span>
+      <span><strong>{name}</strong>{sub && <small>{sub}</small>}</span>
+    </span>
+  );
+}
+
+export function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
+  return (
+    <div className="card stat">
+      <span className="stat-icon" aria-hidden="true">{icon}</span>
+      <span><small>{label}</small><strong>{value}</strong></span>
+    </div>
+  );
+}
 
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;

@@ -1,6 +1,24 @@
+import {
+  Building2, CreditCard, FileClock, Home, LifeBuoy, LogOut, Megaphone, MessageSquareWarning,
+  Receipt, Repeat, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useSession } from '../session';
+import { Brand, Person } from '../ui';
+
+const ICONS: Record<string, LucideIcon> = {
+  Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
+  Property: Building2, Billing: Receipt, Complaints: MessageSquareWarning, Maintenance: Wrench,
+  'Staff & Vendors': HardHat, Community: Megaphone, Dashboard: LayoutDashboard, Plans: CreditCard,
+  Subscriptions: Repeat, Revenue: TrendingUp, Support: LifeBuoy,
+};
+
+function Icon({ name }: { name: string }) {
+  const Glyph = ICONS[name] ?? Wallet;
+  return <Glyph size={18} aria-hidden="true" />;
+}
 
 export function Layout(props: {
   area: 'platform' | 'society';
@@ -14,21 +32,28 @@ export function Layout(props: {
   return (
     <div className={`shell ${props.area}`}>
       <aside>
-        <p className="brand">SocietyHub</p>
-        <p className="subtitle">{props.subtitle}</p>
+        <div className="side-head">
+          <Brand />
+          <p className="subtitle">{props.subtitle}</p>
+        </div>
         <nav>
-          {props.links.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
+          {props.links.map(([to, label]) => (
+            <NavLink key={to} to={to} end><Icon name={label} />{label}</NavLink>
+          ))}
+          {props.later && <p className="nav-title">Coming soon</p>}
           {props.later?.map((label) => (
-            <span key={label} className="later">{label} <small>later</small></span>
+            <span key={label} className="later"><Icon name={label} />{label}</span>
           ))}
         </nav>
         <div className="account">
-          <span>{me?.name}</span>
-          {areas > 1 && <Link to="/choose">Switch</Link>}
-          <button onClick={() => void signOut()}>Sign out</button>
+          {me && <Person name={me.name} sub={me.email} />}
+          <div className="account-actions">
+            {areas > 1 && <Link to="/choose"><ArrowLeftRight size={16} aria-hidden="true" />Switch</Link>}
+            <button onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Sign out</button>
+          </div>
         </div>
       </aside>
-      <main>{props.children}</main>
+      <main><div className="content">{props.children}</div></main>
     </div>
   );
 }

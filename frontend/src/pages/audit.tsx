@@ -10,6 +10,8 @@ const ACTIONS: Record<string, string> = {
   'user.password_reset': 'Password reset',
 };
 
+export const actionName = (action: string) => ACTIONS[action] ?? action;
+
 const describe = (detail: AuditEntry['detail']) =>
   [detail.name, detail.email, typeof detail.role === 'string' && detail.role.replace('_', ' ')]
     .filter(Boolean)
@@ -24,7 +26,7 @@ export function AuditTable({ path }: { path: string }) {
       columns={[
         ['When', (e) => formatDateTime(e.created_at)],
         ['Who', (e) => e.actor_name ?? '—'],
-        ['Action', (e) => ACTIONS[e.action] ?? e.action],
+        ['Action', (e) => <span className="chip">{actionName(e.action)}</span>],
         ['Details', (e) => describe(e.detail)],
       ]}
     />
