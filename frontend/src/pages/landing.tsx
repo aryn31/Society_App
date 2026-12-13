@@ -2,6 +2,7 @@ import {
   ArrowRight, Building2, FileClock, KeyRound, Megaphone, MessageSquareWarning, Receipt,
   ShieldCheck, Users, Wrench,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import countryside from '../assets/countryside.jpg';
 import lakeside from '../assets/lakeside.jpg';
@@ -28,18 +29,26 @@ const PEOPLE = [
 
 export function LandingPage() {
   const { me } = useSession();
+  // The header is clear over the photo and turns solid once the page moves.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
   const action = me
     ? { to: '/home', label: 'Open dashboard' }
     : { to: '/login', label: 'Sign in' };
   return (
     <div className="landing">
+      <nav className={`land-nav ${scrolled ? 'scrolled' : ''}`} aria-label="Main">
+        <Brand />
+        <a href="#features">Features</a>
+        <a href="#people">Who it’s for</a>
+        <Link className="button light" to={action.to}>{action.label}</Link>
+      </nav>
       <div className="land-hero" style={{ backgroundImage: `url(${lakeside})` }}>
-        <nav className="land-nav" aria-label="Main">
-          <Brand />
-          <a href="#features">Features</a>
-          <a href="#people">Who it’s for</a>
-          <Link className="button light" to={action.to}>{action.label}</Link>
-        </nav>
         <div className="land-wrap">
           <h1>One system to run a residential society</h1>
           <p>

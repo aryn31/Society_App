@@ -9,8 +9,9 @@ npm test
 npm run build
 ```
 
-Covers what the API offers today: sign-in, invitations, password reset,
-societies, members and audit logs. Items marked "later" in the menu have no API yet.
+Covers a public landing page (`/`) and what the API offers today: sign-in,
+invitations, password reset, societies, members and audit logs. Menu items under
+"Coming soon" have no API yet.
 Set `VITE_API_URL` if the API is on another address.
 
 ## Photos

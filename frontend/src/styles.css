@@ -168,18 +168,22 @@ html { scroll-behavior: smooth; }
 .land-hero > .land-wrap { margin-top: auto; padding: 3rem 0; }
 .land-hero h1 { font-size: clamp(2.2rem, 5.5vw, 4rem); line-height: 1.08; max-width: 42rem; }
 .land-hero p { font-size: 1.1rem; max-width: 34rem; opacity: .92; }
-.land-nav { display: flex; flex-direction: row; align-items: center; gap: 1.6rem; padding: 1.2rem 1.6rem; }
+.land-nav { position: fixed; top: .75rem; left: 0; right: 0; z-index: 10; display: flex; flex-direction: row; align-items: center; gap: 1.6rem; width: calc(100% - 1.5rem); margin: 0 auto; padding: 1.2rem 1.6rem; border: 1px solid transparent; border-radius: 99px; color: #fff; transition: width .35s ease, top .35s ease, padding .35s ease, background .25s, box-shadow .25s, border-color .25s; }
+/* Once the page moves: a compact floating pill. */
+.land-nav.scrolled { top: 1rem; width: min(46rem, 100% - 1.5rem); padding: .45rem .5rem .45rem 1.1rem; background: rgb(12 42 48 / .86); backdrop-filter: blur(16px) saturate(1.4); border-color: rgb(255 255 255 / .14); box-shadow: 0 14px 36px -14px rgb(5 25 35 / .55); }
 .land-nav .brand { margin-right: auto; }
-.land-nav a:not(.brand, .button) { color: #fff; }
-.land-hero .logo { background: rgb(255 255 255 / .2); }
-.land-hero :focus-visible, .land-close :focus-visible { outline-color: #fff; }
+.land-nav a:not(.brand, .button) { color: inherit; }
+.land-nav .logo { background: rgb(255 255 255 / .2); border-radius: 99px; }
+.land-nav .button { border-radius: 99px; }
+.land-nav a:not(.brand, .button):hover { text-decoration: none; opacity: .7; }
+.land-nav :focus-visible, .land-hero :focus-visible, .land-close :focus-visible { outline-color: #fff; }
 .land-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
 .button { display: inline-flex; align-items: center; gap: .45rem; padding: .7rem 1.2rem; border-radius: 12px; font-weight: 700; white-space: nowrap; }
 .button:hover { text-decoration: none; }
 .button.light { background: #fff; color: var(--ink); }
 .button.light:hover { background: #e9f4f5; }
 .button.ghost { border: 1px solid rgb(255 255 255 / .5); color: #fff; backdrop-filter: blur(6px); }
-.landing section[id] { padding-top: 4.5rem; }
+.landing section[id] { padding-top: 5.5rem; }
 .landing h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 .5rem; }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.2rem; margin-top: 1.6rem; }
 .features article { display: flex; flex-direction: column; align-items: flex-start; }
@@ -201,7 +205,8 @@ html { scroll-behavior: smooth; }
 .landing footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 2rem 0; }
 
 @media (max-width: 860px) {
-  .land-nav { padding: 1rem; }
+  .land-nav { padding: .7rem 1rem; }
+  .land-nav.scrolled { padding: .4rem .45rem .4rem .8rem; }
   .land-nav a:not(.brand, .button) { display: none; }
   .land-split { grid-template-columns: 1fr; gap: 2rem; }
   .land-split img { max-height: 20rem; object-position: center; }
