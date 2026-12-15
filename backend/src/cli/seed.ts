@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { InvitationsService, MembershipsService } from '../access/index.js';
 import { AppModule } from '../app.module.js';
+import { BillsService, ChargesService, PaymentsService } from '../billing/index.js';
 import { AuditService } from '../audit/index.js';
 import { hashPassword, UsersService } from '../auth/index.js';
 import { base32Encode, decrypt, encrypt, totpAt } from '../common/crypto.js';
@@ -88,6 +89,7 @@ try {
     if (!existing) await seed();
     else console.log('Sample accounts are already there.');
     await seedSocietyData();
+    await seedBilling();
   }
 } finally {
   await app.close();
@@ -227,4 +229,37 @@ P,102,1,2BHK,900,,`,
     }
     console.log(`Added flats and residents to ${society.name}.`);
   }
+}
+
+/** Charges, three months of bills and a few payments for Sample Heights. Skips if it already has charges. */
+async function seedBilling() {
+  const [society] = await db.run({ platform: true }, (tx) => tx.selectFrom('society').select('id').where('name', '=', 'Sample Heights').execute());
+  const admin = await db.run({}, (tx) => users.findByEmail(tx, 'admin@sample.test'));
+  if (!society || !admin) return;
+  const charges = app.get(ChargesService);
+  if ((await charges.list(society.id)).length) return;
+  const bills = app.get(BillsService);
+  const payments = app.get(PaymentsService);
+  const property = app.get(PropertyService);
+
+  await charges.create(society.id, { name: 'Maintenance', basis: 'flat', amountPaise: 250000, taxBp: 0 } as never, admin.id);
+  await charges.create(society.id, { name: 'Sinking fund', basis: 'sqft', amountPaise: 150, taxBp: 0 } as never, admin.id);
+  await charges.create(society.id, { name: 'Car parking', basis: 'car', amountPaise: 30000, taxBp: 0 } as never, admin.id);
+  await charges.saveSettings(society.id, { dueDay: 10, lateFeePaise: 25000, graceDays: 5 }, admin.id);
+
+  const now = new Date();
+  const months = [2, 1, 0].map((back) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  });
+  for (const period of months) await bills.issue(society.id, period, admin.id);
+  await bills.applyLateFees(society.id);
+
+  const flat = async (label: string) => (await property.listFlats(society.id, { search: label, limit: 1, offset: 0 }))[0]!.id;
+  const pay = async (label: string, amountPaise: number, method: 'cash' | 'cheque' | 'bank_transfer', reference?: string) =>
+    payments.recordOffline(society.id, { flatId: await flat(label), amountPaise, method, reference }, admin.id);
+  await pay('A-101', 600000, 'bank_transfer', 'UTR100200');
+  await pay('A-201', 300000, 'cash');
+  await pay('B-104', 270000, 'cheque', '000451');
+  console.log('Added sample charges, bills and payments to Sample Heights.');
 }

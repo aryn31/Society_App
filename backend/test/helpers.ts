@@ -25,13 +25,12 @@ class MemoryMailer extends Mailer {
   }
 }
 
-export async function startApp() {
+export async function startApp(overrides: [unknown, unknown][] = []) {
   const mailer = new MemoryMailer();
-  const module = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(Mailer)
-    .useValue(mailer)
-    .compile();
-  const app: INestApplication = module.createNestApplication({ logger: ['error'] });
+  let builder = Test.createTestingModule({ imports: [AppModule] }).overrideProvider(Mailer).useValue(mailer);
+  for (const [token, value] of overrides) builder = builder.overrideProvider(token as never).useValue(value);
+  const module = await builder.compile();
+  const app: INestApplication = module.createNestApplication({ logger: ['error'], rawBody: true });
   configureApp(app);
   await app.init();
   return { app, mailer, http: request(app.getHttpServer()) };

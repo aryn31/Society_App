@@ -130,3 +130,26 @@ export async function signOut() {
     clearSession();
   }
 }
+
+/** Downloads a file the server generates (PDF, CSV) using the signed-in session. */
+export async function download(path: string, filename: string): Promise<void> {
+  if (!accessToken) await refresh();
+  let response = await fetch(BASE + path, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (response.status === 401) {
+    await refresh();
+    response = await fetch(BASE + path, { headers: { Authorization: `Bearer ${accessToken}` } });
+  }
+  if (!response.ok) {
+    let message = 'The file could not be downloaded.';
+    try {
+      message = (await response.json()).error?.message ?? message;
+    } catch { /* keep the default */ }
+    throw new ApiError(response.status, message);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

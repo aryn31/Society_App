@@ -6,6 +6,7 @@ import {
   RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
 } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
+import { FlatBilling } from './billing';
 import { SocietyLayout, useSociety } from './society';
 
 const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent(
@@ -398,6 +399,7 @@ function MyFlats() {
                 </div>
               </>
             )}
+            {holder && <FlatBilling flatId={f.id} />}
             <h2>Vehicles</h2>
             <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={flats.reload} />
           </section>

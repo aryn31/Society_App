@@ -232,3 +232,17 @@ td { white-space: nowrap; }
 .badge.occupied { background: #e3f4e9; color: #1f6b3a; }
 .badge.retired { background: #eef0f2; color: var(--muted); }
 header h1 + p { margin: .2rem 0 0; }
+
+/* Billing */
+.tabs { display: flex; gap: .4rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--line, #dfe5e5); flex-wrap: wrap; }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: .6rem 1rem; font-weight: 600; color: var(--muted); }
+.tabs button.on { color: var(--accent-strong); border-bottom-color: var(--accent); }
+.toolbar { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: end; justify-content: space-between; margin-bottom: 1rem; }
+.toolbar h2, .toolbar h3 { margin: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--accent-strong); text-decoration: underline; font: inherit; cursor: pointer; min-height: 0; box-shadow: none; }
+ul.plain { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .4rem; }
+.badge.bill-paid { background: #e3f4e9; color: #1f6b3a; }
+.badge.bill-overdue, .badge.bill-cancelled, .badge.bill-bounced, .badge.bill-failed { background: #fdeceb; color: #8c2f2a; }
+.badge.bill-partially_paid, .badge.bill-succeeded { background: #e3f4e9; color: #1f6b3a; }
+.badge.bill-issued { background: #e8eef7; color: #2d4a73; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .8rem; }

@@ -24,16 +24,19 @@ export function useSociety() {
     isAdmin: roles.includes('society_admin'),
     seesMembers: roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
     reviewsJoins: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    seesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
+    managesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
     mayHaveFlat: roles.some((r) => r !== 'guard' && r !== 'staff'),
   };
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, path, isAdmin, seesMembers, reviewsJoins, mayHaveFlat } = useSociety();
+  const { membership, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat } = useSociety();
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/members`, 'Members']);
+  if (seesBilling) links.push([`${path}/billing`, 'Billing']);
   if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
   if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit log']);
   return (
@@ -41,7 +44,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
       area="society"
       subtitle={membership.name}
       links={links}
-      later={['Billing', 'Complaints', 'Maintenance', 'Staff & Vendors', 'Community']}
+      later={['Complaints', 'Maintenance', 'Staff & Vendors', 'Community']}
     >
       {children}
     </Layout>

@@ -210,6 +210,47 @@ export class PropertyService {
     return this.invitations.invite({ societyId, email: row.email, name: row.name, role: 'resident', invitedBy: actorUserId });
   }
 
+  // --- facts for other modules (billing) -------------------------------------
+
+  /** Every flat with what a charge may depend on. */
+  async flatsForBilling(tx: Tx) {
+    const { rows } = await sql<{
+      id: string; label: string; type: string | null; area_sqft: number | null; cars: number; two_wheelers: number;
+    }>`SELECT f.id, t.name || '-' || f.number AS label, f.type, f.area_sqft,
+              (SELECT count(*) FROM vehicle v WHERE v.flat_id = f.id AND v.kind = 'car')::int AS cars,
+              (SELECT count(*) FROM vehicle v WHERE v.flat_id = f.id AND v.kind = 'two_wheeler')::int AS two_wheelers
+       FROM flat f JOIN tower t ON t.id = f.tower_id
+       ORDER BY t.name, f.number`.execute(tx);
+    return rows;
+  }
+
+  /** Email addresses of the current owner and tenant of each flat. */
+  async payerEmails(tx: Tx, flatIds: string[]): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    if (!flatIds.length) return result;
+    const rows = await tx.selectFrom('occupancy').select(['flat_id', 'email'])
+      .where('flat_id', 'in', flatIds).where('moved_out', 'is', null)
+      .where('relation', 'in', ['owner', 'tenant']).where('email', 'is not', null).execute();
+    for (const row of rows) result.set(row.flat_id, [...(result.get(row.flat_id) ?? []), row.email!]);
+    return result;
+  }
+
+  async flatLabel(tx: Tx, flatId: string): Promise<string> {
+    const flat = await this.flatRow(tx, flatId);
+    return `${flat.tower}-${flat.number}`;
+  }
+
+  /** Locks the flat, so money for one flat is never settled by two requests at once. */
+  async lockFlat(tx: Tx, flatId: string): Promise<void> {
+    const flat = await tx.selectFrom('flat').select('id').where('id', '=', flatId).forUpdate().executeTakeFirst();
+    if (!flat) throw new NotFoundException('Flat not found');
+  }
+
+  /** Only the owner or tenant of a flat may see its bills and pay them. */
+  async assertPayer(tx: Tx, email: string, flatId: string): Promise<void> {
+    await this.assertHolder(tx, email, flatId);
+  }
+
   // --- vehicles ---------------------------------------------------------------
 
   private async insertVehicle(tx: Tx, societyId: string, flatId: string, input: VehicleDto, actorUserId: string) {

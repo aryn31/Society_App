@@ -25,7 +25,7 @@ describe('crypto', () => {
 describe('module boundaries', () => {
   it('has no imports of another module’s internals', () => {
     const src = resolve('src');
-    const modules = ['access', 'audit', 'auth', 'database', 'joining', 'mail', 'plans', 'property', 'societies'];
+    const modules = ['access', 'audit', 'auth', 'billing', 'database', 'joining', 'mail', 'plans', 'property', 'societies'];
     const exempt = new Set(['database/migrate.js', 'database/migrations.js']);
     const broken: string[] = [];
     for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {

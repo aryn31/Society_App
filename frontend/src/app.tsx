@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
+import { BillingPage } from './pages/billing';
 import { JoinPage } from './pages/join';
 import { LandingPage } from './pages/landing';
 import { PlatformAuditPage, SocietiesPage } from './pages/platform';
@@ -88,6 +89,7 @@ export function App() {
           <Route path="/society/:societyId/my-flat" element={<SignedIn><MyFlatPage /></SignedIn>} />
           <Route path="/society/:societyId/property" element={<SignedIn><PropertyPage /></SignedIn>} />
           <Route path="/society/:societyId/property/:flatId" element={<SignedIn><FlatPage /></SignedIn>} />
+          <Route path="/society/:societyId/billing" element={<SignedIn><BillingPage /></SignedIn>} />
           <Route path="/society/:societyId/requests" element={<SignedIn><RequestsPage /></SignedIn>} />
           <Route path="/society/:societyId/settings" element={<SignedIn><SettingsPage /></SignedIn>} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -3,7 +3,7 @@
 One system to run a residential society: apartment buildings, housing societies and
 residential complexes. Many societies use one service, and each sees only its own data.
 
-**Status:** in development. Milestone 2 of 6 is complete. Not ready for production.
+**Status:** in development. Milestone 3 of 6 is complete. Not ready for production.
 
 ## What works today
 
@@ -16,16 +16,24 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Owners, tenants, family and vehicles; move-in and move-out
 - Residents: see their flat, add family and vehicles
 - Self-registration with a join code and an emailed code, approved by the committee
+- Billing: charges (per flat, by flat type, per sq ft, per vehicle) with tax, a monthly bill run with preview,
+  due dates, a one-time late fee, reminders, bill cancel and adjustments
+- Payments: cash, cheque (with bounce) and bank transfer recorded by the treasurer; online by Razorpay using
+  each society's own keys; oldest bill paid first; advances carried forward; PDF receipts
+- Collection report for a month (screen, CSV, PDF)
+- Residents see their bills and pay online from "My flat"
 - Separate data for each society, enforced in the application and the database
 
 ## Not built yet
 
 | Milestone | Contents |
 |---|---|
-| 3. Money | Maintenance bills, late fees, Razorpay, receipts, reports |
 | 4. Trial | Complaints, notices, notifications, dashboards, subscription states |
 | 5. Full product A | Repairs, staff and vendors, accounts |
 | 6. Full product B | Gate and parking, bookings, events, polls, documents, listings, support |
+
+Razorpay has only been tested against a stand-in gateway and real signature checks, not live Razorpay. Try it with
+Razorpay test keys before relying on it (Billing, Charges & settings, Online payments).
 
 The resident mobile app and the guard's gate screen are also not built.
 
@@ -100,6 +108,14 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 15 December 2026
+
+- Completed milestone 3 (money): charges, monthly bills, payments, receipts, late fees, reminders,
+  Razorpay checkout and webhook, collection report, Billing screens, and the resident's bills on "My flat".
+- Late fees and a check for unfinished online payments run in the background while the API is running.
+- Sample Heights now has sample charges, three months of bills and a few payments (`npm run seed`).
+- Added a site icon.
 
 ### 13 December 2026
 

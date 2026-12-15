@@ -48,6 +48,7 @@ npm test              # recreates the societyhub_test database each run
 | `src/plans` | plans and subscriptions |
 | `src/property` | towers, flats, residents, vehicles, spreadsheet import |
 | `src/joining` | self-registration and join requests |
+| `src/billing` | charges, bills, payments, receipts, Razorpay, reports, background jobs |
 | `src/mail` | outgoing email |
 | `src/database` | connection, scoping, migrations |
 
@@ -59,6 +60,16 @@ npm test              # recreates the societyhub_test database each run
   explicit grants in its migration. Foreign keys between society tables must include
   `society_id`, because key checks ignore row-level security.
 - A new society route needs `SocietyGuard` and `@RequirePermission`.
+
+## Money rules
+
+- Amounts are whole paise. An issued bill is never edited: fix it with a new line or cancel it.
+- Paid, partly paid and overdue are worked out when read, from the payments, never stored.
+- Payments settle the oldest bill first (`LedgerService.settle`); a bounced or failed payment simply stops counting.
+- Online payments become "received" in one place, safe to repeat: the browser report, the Razorpay webhook
+  (`POST /v1/webhooks/razorpay/:societyId`, signed with the society's webhook secret) and a 15-minute catch-up job.
+- Each society's Razorpay keys are encrypted and never returned or logged.
+- Late fees (hourly) and the catch-up job start from `main.ts` only, one copy at a time (database advisory lock).
 
 ## Before production
 

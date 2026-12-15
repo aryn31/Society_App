@@ -11,6 +11,9 @@ const PERMISSIONS = {
   'property.read': ['society_admin', 'treasurer', 'committee'],
   'property.manage': ['society_admin'],
   'join.review': ['society_admin', 'committee'],
+  'billing.read': ['society_admin', 'treasurer', 'committee'],
+  'billing.manage': ['society_admin', 'treasurer'],
+  'billing.account': ['society_admin'],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

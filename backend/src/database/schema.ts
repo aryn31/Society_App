@@ -13,6 +13,11 @@ export type Role =
 
 export type SocietyStatus = 'setup' | 'active' | 'grace' | 'restricted' | 'suspended';
 
+export type BillStatus = 'issued' | 'cancelled';
+export type PaymentMethod = 'online' | 'cash' | 'cheque' | 'bank_transfer';
+export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'bounced';
+export type ChargeBasis = 'flat' | 'sqft' | 'car' | 'two_wheeler';
+
 export type Relation = 'owner' | 'tenant' | 'family';
 export type Period = 'monthly' | 'quarterly' | 'yearly';
 export type VehicleKind = 'car' | 'two_wheeler' | 'other';
@@ -150,4 +155,66 @@ export interface Database {
     detail: ColumnType<Record<string, unknown>, string, never>;
     created_at: CreatedAt;
   };
+  billing_settings: { society_id: string; due_day: number; late_fee_paise: number; grace_days: number };
+  charge_head: {
+    id: Generated<string>;
+    society_id: string;
+    name: string;
+    basis: ChargeBasis;
+    amount_paise: number;
+    tax_bp: Generated<number>;
+    active: Generated<boolean>;
+  };
+  charge_rate: { id: Generated<string>; society_id: string; head_id: string; flat_type: string; amount_paise: number };
+  counter: { society_id: string; name: string; value: number };
+  bill: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    number: string;
+    period: string;
+    due_date: string;
+    status: Generated<BillStatus>;
+    total_paise: number;
+    late_fee_applied: Generated<boolean>;
+    cancelled_reason: string | null;
+    last_reminded_at: Date | null;
+    created_at: CreatedAt;
+  };
+  bill_line: {
+    id: Generated<string>;
+    society_id: string;
+    bill_id: string;
+    seq: Generated<string>;
+    kind: 'charge' | 'late_fee' | 'adjustment';
+    description: string;
+    amount_paise: number;
+    tax_paise: Generated<number>;
+  };
+  payment: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    method: PaymentMethod;
+    amount_paise: number;
+    status: PaymentStatus;
+    received_on: string | null;
+    reference: string | null;
+    note: string | null;
+    gateway_order_id: string | null;
+    gateway_payment_id: string | null;
+    recorded_by: string | null;
+    created_at: CreatedAt;
+  };
+  payment_allocation: { id: Generated<string>; society_id: string; payment_id: string; bill_id: string; amount_paise: number };
+  receipt: { id: Generated<string>; society_id: string; payment_id: string; number: string; created_at: CreatedAt };
+  society_payment_account: {
+    society_id: string;
+    key_id: string;
+    key_secret_enc: string;
+    webhook_secret_enc: string;
+    updated_at: ColumnType<Date, never, Date>;
+  };
 }
+
+
