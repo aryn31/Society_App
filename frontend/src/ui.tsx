@@ -223,7 +223,7 @@ export function BarChart({ data, labels }: { data: { label: string; a: number; b
           return (
             <g key={d.label}>
               {d.b !== undefined && bar(d.b, slot * 0.14, 'var(--accent)', labels[1] ?? '')}
-              {bar(d.a, d.b !== undefined ? slot * 0.46 : slot * 0.3, d.b !== undefined ? '#c7d2fe' : 'var(--accent)', labels[0])}
+              {bar(d.a, d.b !== undefined ? slot * 0.46 : slot * 0.3, d.b !== undefined ? '#d4d4cd' : 'var(--accent)', labels[0])}
               <text x={x + slot * 0.4} y={H + 16} textAnchor="middle" fontSize="11" fill="var(--muted)">{d.label}</text>
             </g>
           );
@@ -231,7 +231,7 @@ export function BarChart({ data, labels }: { data: { label: string; a: number; b
       </svg>
       <figcaption>
         {labels[1] && <span><i style={{ background: 'var(--accent)' }} />{labels[1]}</span>}
-        <span><i style={{ background: labels[1] ? '#c7d2fe' : 'var(--accent)' }} />{labels[0]}</span>
+        <span><i style={{ background: labels[1] ? '#d4d4cd' : 'var(--accent)' }} />{labels[0]}</span>
       </figcaption>
     </figure>
   );

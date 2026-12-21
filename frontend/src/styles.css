@@ -247,42 +247,52 @@ ul.plain { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .
 .badge.bill-issued { background: #e8eef7; color: #2d4a73; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .8rem; }
 
-/* Dashboard theme: indigo, scoped to the signed-in app so public pages keep their look. */
+/* Signed-in app: flat and quiet. One accent, hairline borders, no gradients or glow. */
 .shell {
-  --accent: #4f46e5;
-  --accent-strong: #3730a3;
-  --accent-soft: #eceafd;
-  --ink: #1b1b3a;
-  --muted: #6b6f8d;
-  --line: #e7e8f3;
-  --bg: #f4f5fb;
-  --shadow: 0 1px 2px rgb(40 36 110 / .05), 0 10px 28px -14px rgb(40 36 110 / .22);
+  --accent: #2b4acb;
+  --accent-strong: #1f3796;
+  --accent-soft: #eaeefb;
+  --ink: #1c1d21;
+  --muted: #6a6d76;
+  --line: #e4e4df;
+  --bg: #f6f6f3;
+  --radius: 10px;
+  --shadow: none;
   background: var(--bg);
 }
-.shell > aside { background: linear-gradient(180deg, #1e1b4b 0%, #2b2478 55%, #3b2c8f 100%); }
-.shell.platform > aside { background: linear-gradient(180deg, #1c1033 0%, #311559 60%, #4a1d7a 100%); }
-.shell nav a.active { background: rgb(255 255 255 / .16); box-shadow: inset 3px 0 0 #a5b4fc; }
-.shell .nav-title { color: rgb(255 255 255 / .5); }
-.shell .hero::before { background: linear-gradient(180deg, rgb(30 27 75 / .1) 10%, rgb(30 27 75 / .88)); }
-.shell .stat { position: relative; overflow: hidden; }
-.shell .stat::after { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #6366f1, #a78bfa); }
-.shell .stat-icon { background: linear-gradient(135deg, #e0e7ff, #ede9fe); color: #4338ca; }
-.shell .stats .stat:nth-child(4n+2) .stat-icon { background: linear-gradient(135deg, #cffafe, #e0f2fe); color: #0e7490; }
-.shell .stats .stat:nth-child(4n+3) .stat-icon { background: linear-gradient(135deg, #fce7f3, #ffe4e6); color: #be185d; }
-.shell .stats .stat:nth-child(4n+4) .stat-icon { background: linear-gradient(135deg, #dcfce7, #ecfccb); color: #15803d; }
-.shell button.primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); border-color: transparent; box-shadow: 0 8px 18px -10px #4f46e5; }
-.shell button.primary:hover:not(:disabled) { background: linear-gradient(135deg, #4338ca, #6d28d9); }
-.shell h1 { background: linear-gradient(90deg, #1e1b4b, #4338ca); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.shell .logo { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-.shell tbody tr:hover { background: #f7f7fe; }
+.shell > aside { background: #17191f; }
+.shell.platform > aside { background: #17191f; }
+.shell nav a { border-radius: 7px; }
+.shell nav a.active { background: rgb(255 255 255 / .1); }
+.shell .nav-title { color: rgb(255 255 255 / .45); }
+.shell .logo { background: var(--accent); border-radius: 8px; }
+.shell h1 { font-size: 1.5rem; letter-spacing: -.015em; }
+.shell h2 { font-size: .95rem; font-weight: 650; letter-spacing: 0; }
+.shell .card { box-shadow: none; padding: 1.25rem; }
+.shell button { border-radius: 8px; }
+.shell button.primary { background: var(--accent); border-color: var(--accent); box-shadow: none; }
+.shell button.primary:hover:not(:disabled) { background: var(--accent-strong); }
+.shell input, .shell textarea, .shell .select-trigger { border-radius: 8px; }
+.shell tbody tr:hover { background: #fafaf8; }
+.shell th { font-size: .7rem; letter-spacing: .06em; }
+.shell .hero { min-height: 9.5rem; border-radius: 10px; }
+.shell .hero::before { background: linear-gradient(180deg, rgb(0 0 0 / .05) 30%, rgb(0 0 0 / .6)); }
+.shell .hero h1 { font-size: 1.7rem; }
+.shell .hero .badge { background: rgb(255 255 255 / .92); }
+
+/* Key figures: one strip with hairline dividers, numbers first, no icon tiles. */
+.shell .stats { gap: 1px; padding: 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+.shell .stats .stat { border: 0; border-radius: 0; padding: 1rem 1.15rem; background: #fff; display: block; }
+.shell .stat-icon { display: none; }
+.shell .stat > span:last-child { display: flex; flex-direction: column-reverse; gap: .1rem; }
+.shell .stat small { font-size: .78rem; color: var(--muted); }
+.shell .stat strong { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .shell .tabs button.on { color: var(--accent-strong); }
 .shell .badge.owner, .shell .badge.approved { background: #e3f4e9; color: #1f6b3a; }
 .shell .badge.rented, .shell .badge.pending { background: #fdf2da; color: #795810; }
-.shell .badge.vacant, .shell .badge.cancelled, .shell .badge.lifted { background: #eef0f6; color: var(--muted); }
+.shell .badge.vacant, .shell .badge.cancelled, .shell .badge.lifted { background: #eeeeea; color: var(--muted); }
 .shell .badge.rejected, .shell .badge.blacklisted { background: #fdeceb; color: #8c2f2a; }
-.shell .hero .badge { background: rgb(255 255 255 / .9); }
-.shell .hero h1 { background: none; color: #fff; }
-.shell .hero + .note, .shell .hero { box-shadow: var(--shadow); }
+.shell .hero h1 { color: #fff; }
 .spaced-card { margin-bottom: 1.2rem; }
 
 .chart { margin: 0; }
@@ -320,7 +330,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .
 .content > h2:first-child, .content > header + h2 { margin-top: 0; }
 
 /* Any page: cards that follow each other, or follow a stat row, a filter bar or a table, keep the same step. */
-.content :not(.columns) > .card + .card,
+.content :not(.columns):not(.stats) > .card + .card,
 .content :not(.columns) > .stats + .card,
 .content :not(.columns) > .filters + .card,
 .content :not(.columns) > .note + .card,
@@ -377,3 +387,11 @@ select:disabled { opacity: .55; cursor: default; }
 .filters .select { flex: 0 0 auto; min-width: 11rem; }
 @keyframes select-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .select-list { animation: none; } }
+
+/* Equal cards: fixed-width columns, so a lone card on the last row is not stretched wider, and equal row heights. */
+.columns { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); grid-auto-rows: 1fr; }
+.columns > .card { min-width: 0; }
+.chart svg { max-height: 14rem; }
+
+/* Cells in a stat strip never get outside margins; the 1px grid gap is the only divider. */
+.stats > .card, .stats > .stat { margin: 0 !important; }

@@ -130,6 +130,7 @@ cd frontend && npm test
 
 ### 21 December 2026 (interface polish)
 
+- Replaced the gradient indigo theme with a flat one: single blue accent, warm grey background, hairline borders, no gradients or glow; key figures now sit in one divided strip without icon tiles.
 - Dropdowns now open a styled list instead of the browser's own, with one chevron, keyboard control and a check mark on the chosen item. Multi-select lists stay native.
 - Even 1.25rem spacing between cards, stat rows, filters and tabs on every page.
 
