@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { NotificationsService } from '../src/notifications/index.js';
 import {
   addMember, bearer, clearRateLimits, createOwner, createSociety, PASSWORD, startApp, type Harness,
 } from './helpers.js';
@@ -40,6 +41,8 @@ describe('clubhouse bookings', () => {
     await as(resident.accessToken).get('/bookings').expect(403);
     await as(resident.accessToken).get('/my-bookings').expect(200).expect((r) => expect(r.body).toHaveLength(1));
     await admin().post(`/bookings/${id}/decision`, { decision: 'approved' }).expect(204);
+    await h.app.get(NotificationsService).deliverEmails();
+    expect(h.mailer.sent.findLast((m) => m.to === 'res@community.test')?.subject).toContain('approved');
   });
 
   it('refuses overlapping approved slots and bad times', async () => {
@@ -89,7 +92,12 @@ describe('members filter, lookup and audit split', () => {
     await admin().get('/flats?living=rented').expect((r) => expect(r.body).toHaveLength(0));
     await admin().post(`/flats/${flatId}/residents`, { name: 'Tina Tenant', relation: 'tenant' }).expect(201);
     await admin().get('/flats?living=rented').expect((r) => expect(r.body[0].living).toBe('rented'));
-    await as(guard.accessToken).get('/lookup?search=asha').expect(200).expect((r) => expect(r.body.people).toHaveLength(1));
+    await as(guard.accessToken).get('/lookup?search=asha').expect(200).expect((r) => expect(r.body.people[0].blacklisted).toBe(false));
+    const black = (await admin().post('/blacklist', { kind: 'resident', name: 'Someone', phone: '+91 98765 43210', vehicleNumber: 'mh 12 ab 1234', reason: 'Test' }).expect(201)).body.id;
+    await as(guard.accessToken).get('/lookup?search=asha').expect((r) => expect(r.body.people[0].blacklisted).toBe(true));
+    await as(guard.accessToken).get('/lookup?search=mh12').expect((r) => expect(r.body.vehicles[0].blacklisted).toBe(true));
+    await admin().post(`/blacklist/${black}/lift`, {}).expect(204);
+    await as(guard.accessToken).get('/lookup?search=asha').expect((r) => expect(r.body.people[0].blacklisted).toBe(false));
     await as(guard.accessToken).get('/lookup?search=mh12').expect(200).expect((r) => expect(r.body.vehicles).toHaveLength(1));
     await as(resident.accessToken).get('/lookup?search=asha').expect(403);
     await as(guard.accessToken).get('/vehicles').expect(200).expect((r) => expect(r.body).toHaveLength(1));
@@ -116,5 +124,22 @@ describe('groups of societies', () => {
     await h.http.delete(`/v1/platform/groups/${id}`).set(bearer(ownerToken)).expect(409);
     await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
     await h.http.delete(`/v1/platform/groups/${id}`).set(bearer(ownerToken)).expect(204);
+  });
+
+  it('lets a group manager see the group overview and nothing else', async () => {
+    const { id } = (await h.http.post('/v1/platform/groups').set(bearer(ownerToken)).send({ name: 'Managed' }).expect(201)).body;
+    await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: id }).expect(204);
+    await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'nobody@x.test' }).expect(404);
+    await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'res@community.test' }).expect(204);
+    const me = await h.http.get('/v1/me').set(bearer(resident.accessToken)).expect(200);
+    expect(me.body.groups).toEqual([{ id, name: 'Managed' }]);
+    const overview = await h.http.get(`/v1/me/groups/${id}`).set(bearer(resident.accessToken)).expect(200);
+    expect(overview.body.societies[0]).toMatchObject({ name: 'community-one', flats: 1 });
+    await h.http.get(`/v1/me/groups/${id}`).set(bearer(guard.accessToken)).expect(404);
+    await h.http.post('/v1/platform/groups').set(bearer(resident.accessToken)).send({ name: 'Y' }).expect(403);
+    const userId = me.body.id;
+    await h.http.delete(`/v1/platform/groups/${id}/managers/${userId}`).set(bearer(ownerToken)).expect(204);
+    await h.http.get(`/v1/me/groups/${id}`).set(bearer(resident.accessToken)).expect(404);
+    await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
   });
 });

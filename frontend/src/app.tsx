@@ -5,10 +5,14 @@ import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
 import { BillingPage } from './pages/billing';
 import { BlacklistPage, ClubhousePage } from './pages/community';
+import { ComplaintPage, ComplaintsPage } from './pages/complaints';
+import { NoticesPage } from './pages/notices';
+import { NotificationsPage } from './pages/notifications';
+import { GroupPage } from './pages/group';
 import { JoinPage } from './pages/join';
 import { LandingPage } from './pages/landing';
 import { LookupPage, TowersPage, VehiclesPage } from './pages/people';
-import { GroupsPage, PlatformAuditPage, SocietiesPage } from './pages/platform';
+import { DashboardPage, GroupsPage, PlatformAuditPage, SocietiesPage } from './pages/platform';
 import { PlansPage, PlatformSocietyPage } from './pages/plans';
 import { FlatPage, MyFlatPage, PropertyPage } from './pages/property';
 import { RequestsPage, SettingsPage } from './pages/settings';
@@ -35,7 +39,8 @@ function SignedIn({ children }: { children: ReactNode }) {
 function Home({ choose = false }) {
   const { me, signOut } = useSession();
   const areas = [
-    ...(me!.platformOwner ? [{ to: '/platform/societies', label: 'Super Admin' }] : []),
+    ...(me!.platformOwner ? [{ to: '/platform/dashboard', label: 'Super Admin' }] : []),
+    ...me!.groups.map((g) => ({ to: `/group/${g.id}`, label: `${g.name} (group)` })),
     ...me!.societies.map((s) => ({ to: `/society/${s.id}`, label: s.name })),
   ];
   if (!choose && areas.length === 1) return <Navigate to={areas[0]!.to} replace />;
@@ -81,11 +86,13 @@ export function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/home" element={<SignedIn><Home /></SignedIn>} />
           <Route path="/choose" element={<SignedIn><Home choose /></SignedIn>} />
+          <Route path="/platform/dashboard" element={<SignedIn><PlatformOnly><DashboardPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/societies" element={<SignedIn><PlatformOnly><SocietiesPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/societies/:societyId" element={<SignedIn><PlatformOnly><PlatformSocietyPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/groups" element={<SignedIn><PlatformOnly><GroupsPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/plans" element={<SignedIn><PlatformOnly><PlansPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />
+          <Route path="/group/:groupId" element={<SignedIn><GroupPage /></SignedIn>} />
           <Route path="/society/:societyId" element={<SignedIn><SocietyOverviewPage /></SignedIn>} />
           <Route path="/society/:societyId/members" element={<SignedIn><MembersPage /></SignedIn>} />
           <Route path="/society/:societyId/audit-log" element={<SignedIn><SocietyAuditPage /></SignedIn>} />
@@ -97,6 +104,10 @@ export function App() {
           <Route path="/society/:societyId/towers" element={<SignedIn><TowersPage /></SignedIn>} />
           <Route path="/society/:societyId/vehicles" element={<SignedIn><VehiclesPage /></SignedIn>} />
           <Route path="/society/:societyId/directory" element={<SignedIn><LookupPage /></SignedIn>} />
+          <Route path="/society/:societyId/complaints" element={<SignedIn><ComplaintsPage /></SignedIn>} />
+          <Route path="/society/:societyId/complaints/:complaintId" element={<SignedIn><ComplaintPage /></SignedIn>} />
+          <Route path="/society/:societyId/notices" element={<SignedIn><NoticesPage /></SignedIn>} />
+          <Route path="/society/:societyId/notifications" element={<SignedIn><NotificationsPage /></SignedIn>} />
           <Route path="/society/:societyId/clubhouse" element={<SignedIn><ClubhousePage /></SignedIn>} />
           <Route path="/society/:societyId/blacklist" element={<SignedIn><BlacklistPage /></SignedIn>} />
           <Route path="/society/:societyId/requests" element={<SignedIn><RequestsPage /></SignedIn>} />

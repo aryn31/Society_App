@@ -3,7 +3,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { RequirePermission, SocietyGuard } from '../access/index.js';
+import { AllowWhenRestricted, RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
 import { DatabaseService } from '../database/index.js';
@@ -126,7 +126,7 @@ export class BillingController {
     return this.payments.list(societyId, query);
   }
 
-  @Post('payments') @RequirePermission('billing.manage')
+  @Post('payments') @RequirePermission('billing.manage') @AllowWhenRestricted()
   record(@Param('societyId') societyId: string, @Body() body: RecordPaymentDto, @CurrentUser() user: Principal) {
     return this.payments.recordOffline(societyId, body, user.userId);
   }
@@ -177,12 +177,12 @@ export class BillingController {
     return this.payments.myBill(societyId, flatId, billId, user);
   }
 
-  @Post('my-flats/:flatId/pay') @HttpCode(200) @RequirePermission('society.read')
+  @Post('my-flats/:flatId/pay') @HttpCode(200) @RequirePermission('society.read') @AllowWhenRestricted()
   pay(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Body() body: PayDto, @CurrentUser() user: Principal) {
     return this.payments.startOnline(societyId, flatId, body.amountPaise, user);
   }
 
-  @Post('my-flats/:flatId/pay/verify') @HttpCode(200) @RequirePermission('society.read')
+  @Post('my-flats/:flatId/pay/verify') @HttpCode(200) @RequirePermission('society.read') @AllowWhenRestricted()
   verify(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Body() body: VerifyPaymentDto, @CurrentUser() user: Principal) {
     return this.payments.verifyOnline(societyId, flatId, body, user);
   }

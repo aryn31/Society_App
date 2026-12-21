@@ -18,6 +18,9 @@ const PERMISSIONS = {
   'bookings.manage': ['society_admin', 'committee'],
   'blacklist.read': ['society_admin', 'committee', 'guard'],
   'blacklist.manage': ['society_admin', 'committee'],
+  'complaints.manage': ['society_admin', 'committee'],
+  'notices.manage': ['society_admin', 'committee'],
+  'dashboard.read': ['society_admin', 'treasurer', 'committee'],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

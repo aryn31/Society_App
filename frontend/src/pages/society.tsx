@@ -1,11 +1,11 @@
-import { Building2, DoorClosed, DoorOpen, Home, MailPlus, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { Building2, DoorClosed, DoorOpen, Home, IndianRupee, MailPlus, MapPin, MessageSquareWarning, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
-import { ROLE_NAMES, type AuditEntry, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
+import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, formatMoney, Form, monthLabel, Person, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTabs } from './audit';
 import { Layout } from './layout';
 
@@ -30,14 +30,25 @@ export function useSociety() {
     seesLookup: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
     seesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
     managesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    managesComplaints: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesBookings: roles.some((r) => r === 'society_admin' || r === 'committee'),
   };
 }
 
+function StatusBanner({ status }: { status: string }) {
+  if (status === 'grace') return <div className="note warning">The subscription has ended. Everything works for now, but it must be renewed soon.</div>;
+  if (status === 'restricted') {
+    return <div className="note error">The subscription was not renewed. Records are read-only; residents can still pay their bills.</div>;
+  }
+  return null;
+}
+
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist } = useSociety();
+  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist } = useSociety();
+  const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
+  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices'], [`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (mayHaveFlat || seesLookup) links.push([`${path}/vehicles`, 'Vehicles']);
   if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/towers`, 'Towers'], [`${path}/members`, 'Members']);
@@ -52,15 +63,22 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
       area="society"
       subtitle={membership.name}
       links={links}
-      later={['Complaints', 'Maintenance', 'Staff & Vendors', 'Community']}
+      later={['Maintenance', 'Staff & Vendors', 'Community']}
+      badges={{ Notifications: unread.data?.unread ?? 0 }}
     >
-      {children}
+      <StatusBanner status={membership.status} />
+      {membership.status === 'suspended' ? (
+        <div className="card narrow">
+          <h1>Suspended</h1>
+          <p>This society is suspended because its subscription was not renewed. Please contact the platform owner.</p>
+        </div>
+      ) : children}
     </Layout>
   );
 }
 
 export function SocietyOverviewPage() {
-  const { base, roles, membership, isAdmin, seesMembers } = useSociety();
+  const { base, path, roles, membership, isAdmin, seesMembers } = useSociety();
   const [society, setSociety] = useState<Society | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
@@ -83,7 +101,7 @@ export function SocietyOverviewPage() {
       </div>
       <ErrorNote error={error} />
       {!society && !error && <p className="muted">Loading…</p>}
-      {seesMembers && <FlatNumbers key={`f${base}`} base={base} />}
+      {seesMembers && <Dashboard key={`d${base}`} base={base} path={path} />}
       {seesMembers && <Numbers key={base} base={base} isAdmin={isAdmin} />}
       {society && (
         <div className="columns">
@@ -114,15 +132,52 @@ export function SocietyOverviewPage() {
   );
 }
 
-function FlatNumbers({ base }: { base: string }) {
-  const { data } = useLoad<PropertySummary>(`${base}/property-summary`);
-  if (!data) return null;
+function Dashboard({ base, path }: { base: string; path: string }) {
+  const { data: d, error } = useLoad<SocietyDashboard>(`${base}/dashboard`);
+  if (error) return <ErrorNote error={error} />;
+  if (!d) return null;
+  const collectedPct = d.month.billedPaise ? Math.round((d.month.collectedPaise / d.month.billedPaise) * 100) : 0;
   return (
-    <div className="stats">
-      <Stat icon={<Building2 size={20} />} label="Flats" value={data.flats} />
-      <Stat icon={<DoorClosed size={20} />} label="Occupied" value={data.occupied} />
-      <Stat icon={<DoorOpen size={20} />} label="Vacant" value={data.vacant} />
-    </div>
+    <>
+      <div className="stats">
+        <Stat icon={<Building2 size={20} />} label="Flats" value={d.flats.flats} />
+        <Stat icon={<DoorClosed size={20} />} label="Occupied" value={d.flats.occupied} />
+        <Stat icon={<DoorOpen size={20} />} label="Vacant" value={d.flats.vacant} />
+        <Stat icon={<Home size={20} />} label="Rented out" value={d.flats.rented} />
+      </div>
+      <div className="stats">
+        <Stat icon={<IndianRupee size={20} />} label={`Collected in ${monthLabel(d.month.period)}`} value={`${formatMoney(d.month.collectedPaise)}${d.month.billedPaise ? ` (${collectedPct}%)` : ''}`} />
+        <Stat icon={<Wallet size={20} />} label="Pending this month" value={formatMoney(d.month.pendingPaise)} />
+        <Stat icon={<MessageSquareWarning size={20} />} label="Open complaints" value={d.complaints.open + d.complaints.in_progress} />
+        <Stat icon={<MailPlus size={20} />} label="Join requests waiting" value={d.pendingJoinRequests} />
+      </div>
+      <div className="columns">
+        <section className="card">
+          <h2>Collection, last six months</h2>
+          <BarChart labels={['Billed', 'Collected']} data={d.trend.map((t) => ({ label: monthLabel(t.period), a: t.billedPaise, b: t.collectedPaise }))} />
+        </section>
+        <section className="card">
+          <h2>Coming up</h2>
+          {d.upcomingBookings.length === 0 && <p className="muted">No clubhouse bookings coming up.</p>}
+          <ul className="activity">
+            {d.upcomingBookings.map((b) => (
+              <li key={b.id}><span><strong>{b.title}</strong><small>Clubhouse</small></span><time>{formatDate(b.event_date)}, {b.start_time}</time></li>
+            ))}
+          </ul>
+          {d.subscription && <p className="muted">Plan: {d.subscription.plan}, renews {formatDate(d.subscription.ends_on)}</p>}
+        </section>
+        <section className="card">
+          <h2>Latest notices</h2>
+          {d.recentNotices.length === 0 && <p className="muted">No notices yet.</p>}
+          <ul className="activity">
+            {d.recentNotices.map((n) => (
+              <li key={n.id}><span><strong>{n.title}</strong><small>{NOTICE_NAMES[n.kind]}</small></span><time>{formatDate(n.created_at)}</time></li>
+            ))}
+          </ul>
+          <Link to={`${path}/notices`}>All notices</Link>
+        </section>
+      </div>
+    </>
   );
 }
 

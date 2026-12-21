@@ -3,7 +3,7 @@
 One system to run a residential society: apartment buildings, housing societies and
 residential complexes. Many societies use one service, and each sees only its own data.
 
-**Status:** in development. Milestone 3 of 6 is complete. Not ready for production.
+**Status:** in development. Milestone 4 of 6 is complete. Not ready for production.
 
 ## What works today
 
@@ -29,14 +29,21 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Members can be filtered by role (including guards) and searched
 - Charges & settings has its own menu entry under Billing
 - Two audit logs: Admin log (society admins) and Other activity log (everyone else)
-- Platform owner can put societies into groups
+- Platform owner can put societies into groups and name group managers, who sign in to a read-only overview of the group (status and head counts)
+- Clubhouse decisions are emailed to the person who booked; the Directory flags blacklisted people and vehicles
+- Complaints: numbered (C-001), category, priority and assignment to staff, comments, internal notes, resolution note,
+  close and rate, reopen, automatic close after 7 days
+- Notices and circulars (also water and power updates) sent to everyone, chosen towers, roles or flats
+- Notifications: an in-app inbox with unread count, emailed in the background with retries; device tokens are stored for a later push service
+- Dashboards: society (flats, money collected and pending, six-month trend, open complaints, upcoming bookings, latest notices) and Super Admin (societies, residents, pending payments, revenue, renewals due)
+- Subscription states: a society moves to grace (15 days), restricted (read-only, residents can still pay) and suspended
+  when its subscription lapses, with reminders; the platform owner records payments by hand and renews
 - Separate data for each society, enforced in the application and the database
 
 ## Not built yet
 
 | Milestone | Contents |
 |---|---|
-| 4. Trial | Complaints, notices, notifications, dashboards, subscription states |
 | 5. Full product A | Repairs, staff and vendors, accounts |
 | 6. Full product B | Gate and parking, bookings, events, polls, documents, listings, support |
 
@@ -45,9 +52,13 @@ Razorpay test keys before relying on it (Billing, Charges & settings, Online pay
 
 The resident mobile app and the guard's gate screen are also not built.
 
-Left over from milestone 2: society logo upload (needs file storage), blocking features
-a plan does not include (there are no optional modules yet), and subscription payments,
-renewals and status changes (milestone 4).
+Left over: society logo upload and photos or video on complaints (both need file storage), blocking features
+a plan does not include (there are no optional modules yet), and push notifications (device tokens are
+stored but nothing sends to them). Subscription payments are recorded by hand, not collected online.
+
+Decisions made for milestone 4 (the PRD left them open): a society is restricted 15 days after its
+subscription ends and suspended 60 days after (`GRACE_DAYS` and `RESTRICTED_DAYS` in
+`backend/src/plans/subscriptions.service.ts`); notifications go by email and in the app only, not SMS or WhatsApp.
 
 ## Run it
 
@@ -117,6 +128,14 @@ cd frontend && npm test
 
 ## Changelog
 
+### 21 December 2026 (milestone 4)
+
+- Completed milestone 4: complaints, notices, notifications, dashboards and subscription states.
+- New migrations `006` to `008`; run `npm run migrate`. New tests in `backend/test/trial.test.ts`.
+- Clubhouse booking decisions now go through notifications (inbox and email).
+- Added a Dashboard page to Super Admin, and subscription payments, renewal and status to the society page there.
+- The API refuses every change except paying a bill when a society is restricted, and refuses everything when suspended.
+
 ### 21 December 2026
 
 - Changed the signed-in app to an indigo theme with refreshed sidebar, stat cards and buttons.
@@ -125,7 +144,9 @@ cd frontend && npm test
 - Property: owner-occupied / rented shown and filterable. Members: role filter (guards) and search.
 - Clubhouse booking with approval, blacklist, groups of societies, and the audit log split into Admin and Other activity logs.
 - New migration `005_community.sql`; new tests in `backend/test/community.test.ts`. Run `npm run migrate`.
-- Group access is managed by the platform owner only. Group managers cannot sign in as a group yet.
+- Group managers can now sign in to a group overview. The platform owner adds them by email (they need an existing account). Migration `006_group_managers.sql`.
+- Clubhouse approvals and rejections are emailed to the requester.
+- Directory shows a Blacklisted badge on matching people (by name or phone) and vehicles.
 
 ### 15 December 2026
 

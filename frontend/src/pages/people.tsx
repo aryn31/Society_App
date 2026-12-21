@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import { RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type LookupResult, type Occupancy, type Tower, type VehicleRow } from '../types';
-import { ConfirmButton, ErrorNote, Field, Form, Table, useLoad, usePaged } from '../ui';
+import { Badge, ConfirmButton, ErrorNote, Field, Form, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 // --- Towers: their own page in the menu ----------------------------------------
@@ -173,7 +173,7 @@ function Lookup() {
               {found.people.map((p) => (
                 <li key={p.id}>
                   <span>
-                    <strong>{p.name}</strong>
+                    <strong>{p.name} {p.blacklisted && <Badge value="blacklisted" />}</strong>
                     <small>{RELATION_NAMES[p.relation]}{p.lives_here ? '' : ' · lives elsewhere'}{p.phone ? ` · ${p.phone}` : ''}</small>
                   </span>
                   <span>{seesMembers ? <Link to={`${path}/property/${p.flat_id}`}>{p.tower}-{p.number}</Link> : <strong>{p.tower}-{p.number}</strong>}</span>
@@ -187,7 +187,7 @@ function Lookup() {
             <ul className="activity">
               {found.vehicles.map((v) => (
                 <li key={v.id}>
-                  <span><strong>{v.number}</strong><small>{VEHICLE_NAMES[v.kind]}</small></span>
+                  <span><strong>{v.number} {v.blacklisted && <Badge value="blacklisted" />}</strong><small>{VEHICLE_NAMES[v.kind]}</small></span>
                   <strong>{v.tower}-{v.flat_number}</strong>
                 </li>
               ))}

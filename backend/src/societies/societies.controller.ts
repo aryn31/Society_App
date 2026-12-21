@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, PlatformGuard, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
-import { AuditQuery, CreateSocietyDto, GroupDto, SetGroupDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
+import { AuditQuery, CreateSocietyDto, GroupDto, GroupManagerDto, SetGroupDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
 import { SocietiesService } from './societies.service.js';
 
 @ApiTags('me')
@@ -15,6 +15,11 @@ export class MeController {
   @Get()
   me(@CurrentUser() user: Principal) {
     return this.societies.me(user);
+  }
+
+  @Get('groups/:groupId')
+  group(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
+    return this.societies.groupOverview(groupId, user);
   }
 }
 
@@ -68,6 +73,16 @@ export class PlatformController {
   @Delete('groups/:groupId') @HttpCode(204)
   async deleteGroup(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
     await this.societies.deleteGroup(groupId, user.userId);
+  }
+
+  @Post('groups/:groupId/managers') @HttpCode(204)
+  async addManager(@Param('groupId', ParseUUIDPipe) groupId: string, @Body() body: GroupManagerDto, @CurrentUser() user: Principal) {
+    await this.societies.addGroupManager(groupId, body.email, user.userId);
+  }
+
+  @Delete('groups/:groupId/managers/:userId') @HttpCode(204)
+  async removeManager(@Param('groupId', ParseUUIDPipe) groupId: string, @Param('userId', ParseUUIDPipe) userId: string, @CurrentUser() user: Principal) {
+    await this.societies.removeGroupManager(groupId, userId, user.userId);
   }
 
   @Put('societies/:societyId/group') @HttpCode(204)

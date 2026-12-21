@@ -35,6 +35,8 @@ const ACTIONS: Record<string, string> = {
   'blacklist.lifted': 'Removed from blacklist',
   'group.created': 'Group added',
   'group.deleted': 'Group deleted',
+  'group.manager_added': 'Group manager added',
+  'group.manager_removed': 'Group manager removed',
   'society.group_changed': 'Society group changed',
 };
 

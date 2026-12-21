@@ -125,6 +125,8 @@ export function useLoad<T>(path: string) {
   const [error, setError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    // An empty path means there is nothing to load yet.
+    if (!path) return;
     let current = true;
     setError(null);
     api<T>(path).then(
@@ -202,3 +204,38 @@ export function Table<T extends { id: string }>(props: {
     </div>
   );
 }
+
+/** Paired bars per period: what was billed, and what came in. */
+export function BarChart({ data, labels }: { data: { label: string; a: number; b?: number }[]; labels: [string, string?] }) {
+  const max = Math.max(1, ...data.flatMap((d) => [d.a, d.b ?? 0]));
+  const W = 560, H = 160, pad = 24, slot = (W - pad) / data.length;
+  return (
+    <figure className="chart">
+      <svg viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label={`${labels[0]}${labels[1] ? ` and ${labels[1]}` : ''} by month`}>
+        <line x1={pad} x2={W} y1={H} y2={H} stroke="var(--line)" />
+        {data.map((d, i) => {
+          const x = pad + i * slot;
+          const bar = (v: number, dx: number, fill: string, name: string) => (
+            <rect x={x + dx} y={H - (v / max) * (H - 10)} width={slot * 0.3} height={(v / max) * (H - 10)} rx={3} fill={fill}>
+              <title>{`${d.label} · ${name}: ${formatMoney(v)}`}</title>
+            </rect>
+          );
+          return (
+            <g key={d.label}>
+              {d.b !== undefined && bar(d.b, slot * 0.14, 'var(--accent)', labels[1] ?? '')}
+              {bar(d.a, d.b !== undefined ? slot * 0.46 : slot * 0.3, d.b !== undefined ? '#c7d2fe' : 'var(--accent)', labels[0])}
+              <text x={x + slot * 0.4} y={H + 16} textAnchor="middle" fontSize="11" fill="var(--muted)">{d.label}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption>
+        {labels[1] && <span><i style={{ background: 'var(--accent)' }} />{labels[1]}</span>}
+        <span><i style={{ background: labels[1] ? '#c7d2fe' : 'var(--accent)' }} />{labels[0]}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export const monthLabel = (period: string) =>
+  new Date(`${period.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' });

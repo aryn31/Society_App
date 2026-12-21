@@ -14,6 +14,10 @@ import { can, type Permission } from './permissions.js';
 const PERMISSION = 'access:permission';
 export const RequirePermission = (permission: Permission) => SetMetadata(PERMISSION, permission);
 
+const ALLOW_RESTRICTED = 'access:allow-restricted';
+/** Still allowed when the society's subscription has lapsed: paying dues, reading the inbox. */
+export const AllowWhenRestricted = () => SetMetadata(ALLOW_RESTRICTED, true);
+
 /**
  * For routes under societies/:societyId. Roles are read from the database on
  * every request. A route with no declared permission is refused.
@@ -34,6 +38,15 @@ export class SocietyGuard implements CanActivate {
     if (!permission || typeof societyId !== 'string' || !isUUID(societyId)) throw denied;
     const roles = await this.memberships.rolesOf(societyId, request.principal.userId);
     if (!can(roles, permission)) throw denied;
+    // A lapsed subscription limits the society, not the platform owner's tools.
+    const status = await this.memberships.societyStatus(societyId);
+    if (status === 'suspended') {
+      throw new ForbiddenException('This society is suspended because its subscription was not renewed. Contact the platform owner.');
+    }
+    const reads = request.method === 'GET' || request.method === 'HEAD';
+    if (status === 'restricted' && !reads && !this.reflector.get<boolean | undefined>(ALLOW_RESTRICTED, context.getHandler())) {
+      throw new ForbiddenException('This society\'s subscription has lapsed. Records are read-only until it is renewed.');
+    }
     return true;
   }
 }

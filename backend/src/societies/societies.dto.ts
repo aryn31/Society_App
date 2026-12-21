@@ -74,3 +74,8 @@ export class AuditQuery extends PageQuery {
   @IsOptional() @IsIn(['admin', 'other'])
   kind?: 'admin' | 'other';
 }
+
+export class GroupManagerDto {
+  @ApiProperty() @Email() @IsEmail()
+  email: string;
+}

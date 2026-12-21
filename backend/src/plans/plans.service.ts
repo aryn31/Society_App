@@ -48,7 +48,7 @@ export class PlansService {
 
   /** Runs in the caller's platform transaction. The newest subscription is the current one. */
   async subscribe(tx: Tx, societyId: string, planId: string, startsOn: string | undefined, actorUserId: string) {
-    const plan = await tx.selectFrom('plan').select(['name', 'period'])
+    const plan = await tx.selectFrom('plan').select(['name', 'period', 'price_paise'])
       .where('id', '=', planId).where('active', '=', true).executeTakeFirst();
     if (!plan) throw new BadRequestException('Choose an active plan');
     const start = startsOn ? sql<string>`${startsOn}::date` : sql<string>`CURRENT_DATE`;
@@ -56,6 +56,7 @@ export class PlansService {
       .values({
         society_id: societyId,
         plan_id: planId,
+        price_paise: plan.price_paise,
         starts_on: start,
         ends_on: sql`(${start} + make_interval(months => ${MONTHS[plan.period]}))::date`,
       })
@@ -74,7 +75,7 @@ export class PlansService {
   current(tx: Tx, societyId: string) {
     return tx.selectFrom('subscription')
       .innerJoin('plan', 'plan.id', 'subscription.plan_id')
-      .select(['plan.id as plan_id', 'plan.name', 'plan.period', 'plan.price_paise', 'subscription.starts_on', 'subscription.ends_on'])
+      .select(['subscription.id', 'plan.id as plan_id', 'plan.name', 'plan.period', 'subscription.price_paise', 'subscription.starts_on', 'subscription.ends_on'])
       .where('subscription.society_id', '=', societyId)
       .orderBy('subscription.created_at', 'desc')
       .limit(1)

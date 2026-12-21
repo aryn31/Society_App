@@ -1,9 +1,9 @@
-import { Building2, CircleCheck, Plus, Settings2 } from 'lucide-react';
+import { Building2, CircleCheck, Clock, IndianRupee, Plus, Settings2, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
-import type { Society, SocietyGroup } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
+import type { PlatformDashboard, Society, SocietyGroup } from '../types';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, formatMoney, monthLabel, useLoad, usePaged } from '../ui';
 import { AuditTable } from './audit';
 import { PlanSelect } from './plans';
 import { Layout } from './layout';
@@ -13,8 +13,8 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     <Layout
       area="platform"
       subtitle="Super Admin"
-      links={[['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
-      later={['Dashboard', 'Revenue', 'Support']}
+      links={[['/platform/dashboard', 'Dashboard'], ['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
+      later={['Support']}
     >
       {children}
     </Layout>
@@ -152,6 +152,26 @@ export function GroupsPage() {
               </li>
             ))}
           </ul>
+          <h3 className="spaced">Group managers</h3>
+          <ul className="activity">
+            {g.managers.length === 0 && <li className="muted">Nobody can sign in to manage this group yet.</li>}
+            {g.managers.map((m) => (
+              <li key={m.id}>
+                <Person name={m.name} sub={m.email} />
+                <ConfirmButton label="Remove" confirm="Confirm remove" run={async () => {
+                  await api(`/platform/groups/${g.id}/managers/${m.id}`, 'DELETE');
+                  reload();
+                }} />
+              </li>
+            ))}
+          </ul>
+          <Form button="Add manager" submit={async (d, form) => {
+            await api(`/platform/groups/${g.id}/managers`, 'POST', { email: d.email });
+            form.reset();
+            reload();
+          }}>
+            <Field label="Email of an existing account"><input name="email" type="email" required /></Field>
+          </Form>
           {ungrouped.length > 0 && (
             <form className="filters" onSubmit={async (e) => {
               e.preventDefault();
@@ -170,6 +190,59 @@ export function GroupsPage() {
           )}
         </section>
       ))}
+    </PlatformLayout>
+  );
+}
+
+export function DashboardPage() {
+  const d = useLoad<PlatformDashboard>('/platform/dashboard');
+  const x = d.data;
+  return (
+    <PlatformLayout>
+      <header><h1>Dashboard</h1></header>
+      <ErrorNote error={d.error} />
+      {x && (
+        <>
+          <div className="stats">
+            <Stat icon={<Building2 size={20} />} label="Societies" value={x.societies.total} />
+            <Stat icon={<CircleCheck size={20} />} label="Active" value={x.societies.byStatus.active ?? 0} />
+            <Stat icon={<Users size={20} />} label="Registered residents" value={x.registeredResidents} />
+            <Stat icon={<IndianRupee size={20} />} label={`Pending payments (${x.pendingPayments.count})`} value={formatMoney(x.pendingPayments.paise)} />
+          </div>
+          <div className="stats">
+            {(['grace', 'restricted', 'suspended'] as const).map((st) => (
+              <Stat key={st} icon={<Clock size={20} />} label={`In ${st}`} value={x.societies.byStatus[st] ?? 0} />
+            ))}
+            <Stat icon={<Settings2 size={20} />} label="Setting up" value={x.societies.byStatus.setup ?? 0} />
+          </div>
+          <div className="columns">
+            <section className="card">
+              <h2>Revenue, last six months</h2>
+              <BarChart labels={['Subscriptions received']} data={x.revenueTrend.map((r) => ({ label: monthLabel(r.month), a: r.paise }))} />
+            </section>
+            <section className="card">
+              <h2>Renewals due in 30 days</h2>
+              {x.renewalsDue.length === 0 && <p className="muted">None.</p>}
+              <ul className="activity">
+                {x.renewalsDue.map((r) => (
+                  <li key={r.id}>
+                    <Link to={`/platform/societies/${r.id}`}>{r.name}</Link>
+                    <span>{r.days_left < 0 ? `${-r.days_left} days overdue` : `in ${r.days_left} days`} · {formatDate(r.ends_on)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="card">
+              <h2>Recently added</h2>
+              <ul className="activity">
+                {x.recentSocieties.map((r) => (
+                  <li key={r.id}><Link to={`/platform/societies/${r.id}`}>{r.name}</Link><Badge value={r.status} /></li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </>
+      )}
     </PlatformLayout>
   );
 }

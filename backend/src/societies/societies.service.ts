@@ -4,7 +4,7 @@ import { InvitationsService, MembershipsService } from '../access/index.js';
 import { AuditService } from '../audit/index.js';
 import { UsersService, type Principal } from '../auth/index.js';
 import { DatabaseService, type Tx } from '../database/index.js';
-import { PlansService } from '../plans/index.js';
+import { PlansService, SubscriptionsService } from '../plans/index.js';
 import { PropertyService } from '../property/index.js';
 import type { CreateSocietyDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
 
@@ -19,6 +19,7 @@ export class SocietiesService {
     private readonly audit: AuditService,
     private readonly users: UsersService,
     private readonly plans: PlansService,
+    private readonly subscriptions: SubscriptionsService,
     private readonly property: PropertyService,
   ) {}
 
@@ -114,16 +115,25 @@ export class SocietiesService {
         residentsAdded: counts.residents > 0,
       };
     });
-    const subscription = await this.db.run({ platform: true }, (tx) => this.plans.current(tx, societyId));
+    const { subscription, billing } = await this.db.run({ platform: true }, async (tx) => ({
+      subscription: await this.plans.current(tx, societyId),
+      billing: await this.subscriptions.billing(tx, societyId),
+    }));
     const { rules, emergency_contacts, ...basic } = society;
-    return { ...basic, progress: { ...progress, planChosen: Boolean(subscription) }, subscription: subscription ?? null };
+    return {
+      ...basic,
+      progress: { ...progress, planChosen: Boolean(subscription) },
+      subscription: subscription ?? null,
+      subscriptionBilling: billing,
+    };
   }
 
   async subscribe(societyId: string, input: SubscribeDto, actorUserId: string) {
     await this.get(societyId);
-    await this.db.run({ platform: true }, (tx) =>
-      this.plans.subscribe(tx, societyId, input.planId, input.startsOn, actorUserId),
-    );
+    await this.db.run({ platform: true }, async (tx) => {
+      await this.plans.subscribe(tx, societyId, input.planId, input.startsOn, actorUserId);
+      await this.subscriptions.refreshStatus(tx, societyId, actorUserId);
+    });
   }
 
   async activate(societyId: string, actorUserId: string) {
@@ -142,7 +152,14 @@ export class SocietiesService {
       const groups = await tx.selectFrom('society_group').select(['id', 'name', 'created_at']).orderBy('name').execute();
       const societies = await tx.selectFrom('society').select(['id', 'name', 'status', 'group_id'])
         .where('group_id', 'is not', null).orderBy('name').execute();
-      return groups.map((g) => ({ ...g, societies: societies.filter((s) => s.group_id === g.id) }));
+      const managers = await tx.selectFrom('group_manager').select(['group_id', 'user_id']).execute();
+      const people = await this.users.findPublicByIds(tx, [...new Set(managers.map((m) => m.user_id))]);
+      const byId = new Map(people.map((p) => [p.id, p]));
+      return groups.map((g) => ({
+        ...g,
+        societies: societies.filter((s) => s.group_id === g.id),
+        managers: managers.filter((m) => m.group_id === g.id).map((m) => ({ id: m.user_id, name: byId.get(m.user_id)?.name, email: byId.get(m.user_id)?.email })),
+      }));
     });
   }
 
@@ -166,6 +183,42 @@ export class SocietiesService {
     });
   }
 
+  async addGroupManager(groupId: string, email: string, actorUserId: string) {
+    await this.db.run({ platform: true }, async (tx) => {
+      const group = await tx.selectFrom('society_group').select('id').where('id', '=', groupId).executeTakeFirst();
+      if (!group) throw new NotFoundException('Group not found');
+      const user = await this.users.findByEmail(tx, email);
+      if (!user) throw new NotFoundException('No account has that email. They need an account first, for example by accepting an invitation to a society.');
+      await tx.insertInto('group_manager').values({ group_id: groupId, user_id: user.id })
+        .onConflict((oc) => oc.doNothing()).execute();
+      await this.audit.record(tx, { societyId: null, actorUserId, action: 'group.manager_added', entityType: 'group', entityId: groupId, detail: { email } });
+    });
+  }
+
+  async removeGroupManager(groupId: string, userId: string, actorUserId: string) {
+    await this.db.run({ platform: true }, async (tx) => {
+      const gone = await tx.deleteFrom('group_manager').where('group_id', '=', groupId).where('user_id', '=', userId).executeTakeFirst();
+      if (!gone.numDeletedRows) throw new NotFoundException('Manager not found');
+      await this.audit.record(tx, { societyId: null, actorUserId, action: 'group.manager_removed', entityType: 'group', entityId: groupId, detail: { userId } });
+    });
+  }
+
+  /** A group manager's view: each society's status and head counts, nothing personal. */
+  async groupOverview(groupId: string, principal: Principal) {
+    const found = await this.db.run({ userId: principal.userId }, async (tx) => {
+      const group = await tx.selectFrom('society_group').select(['id', 'name']).where('id', '=', groupId).executeTakeFirst();
+      if (!group) return null;
+      const societies = await tx.selectFrom('society').select(['id', 'name', 'address', 'status']).where('group_id', '=', groupId).orderBy('name').execute();
+      return { group, societies };
+    });
+    if (!found) throw new NotFoundException('Group not found');
+    const societies = await Promise.all(found.societies.map(async (society) => ({
+      ...society,
+      ...(await this.db.run({ societyId: society.id }, (tx) => this.property.counts(tx))),
+    })));
+    return { ...found.group, societies };
+  }
+
   async setGroup(societyId: string, groupId: string | null, actorUserId: string) {
     await this.db.run({ platform: true }, async (tx) => {
       if (groupId) {
@@ -185,7 +238,12 @@ export class SocietiesService {
       const societies = ids.length
         ? await tx.selectFrom('society').select(['id', 'name', 'status']).where('id', 'in', ids).execute()
         : [];
+      const groups = await tx.selectFrom('group_manager')
+        .innerJoin('society_group', 'society_group.id', 'group_manager.group_id')
+        .select(['society_group.id', 'society_group.name']).where('group_manager.user_id', '=', principal.userId)
+        .orderBy('society_group.name').execute();
       return {
+        groups,
         id: principal.userId,
         email: principal.email,
         name: principal.name,

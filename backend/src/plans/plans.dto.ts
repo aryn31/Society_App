@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { Trim } from '../common/transforms.js';
 import type { Period } from '../database/index.js';
 
@@ -33,4 +33,28 @@ export class UpdatePlanDto {
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
   active?: boolean;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export class RenewDto {
+  @ApiPropertyOptional({ description: 'Defaults to the current plan' }) @IsOptional() @IsUUID()
+  planId?: string;
+
+  @ApiPropertyOptional({ description: 'Defaults to when the current period ends, or today' }) @IsOptional() @Matches(DATE)
+  startsOn?: string;
+}
+
+export class SubscriptionPaymentDto {
+  @ApiProperty({ description: 'Paise' }) @IsInt() @Min(1) @Max(2_000_000_000)
+  amountPaise: number;
+
+  @ApiPropertyOptional() @IsOptional() @Matches(DATE)
+  receivedOn?: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(80)
+  reference?: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(300)
+  note?: string;
 }

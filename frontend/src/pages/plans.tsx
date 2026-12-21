@@ -131,7 +131,38 @@ export function PlatformSocietyPage() {
                   <dt>Renews</dt><dd>{formatDate(s.subscription.ends_on)}</dd>
                 </dl>
               ) : <p className="muted">No plan yet.</p>}
-              <h2 className="spaced">{s.subscription ? 'Start a new period' : 'Start a plan'}</h2>
+              {s.subscriptionBilling && (
+                <>
+                  <h2 className="spaced">Payments</h2>
+                  <p>
+                    Paid {formatMoney(s.subscriptionBilling.paid_paise)}
+                    {s.subscriptionBilling.due_paise > 0 ? `, ${formatMoney(s.subscriptionBilling.due_paise)} still due` : ', nothing due'}.
+                  </p>
+                  <ul className="activity">
+                    {s.subscriptionBilling.payments.map((p) => (
+                      <li key={p.id}><span>{formatMoney(p.amount_paise)}<small>{p.reference ?? p.note ?? ''}</small></span><time>{formatDate(p.received_on)}</time></li>
+                    ))}
+                  </ul>
+                  <Form button="Record payment" submit={async (d, form) => {
+                    await api(`${base}/subscription-payments`, 'POST', {
+                      amountPaise: Math.round(Number(d.amount) * 100), receivedOn: d.receivedOn || undefined, reference: d.reference || undefined,
+                    });
+                    form.reset();
+                    society.reload();
+                  }}>
+                    <Field label="Amount received (₹)"><input name="amount" type="number" min="0.01" step="0.01" required /></Field>
+                    <Field label="Received on (today if empty)"><input name="receivedOn" type="date" /></Field>
+                    <Field label="Reference (optional)"><input name="reference" maxLength={80} /></Field>
+                  </Form>
+                  <p>
+                    <ConfirmButton label="Renew for another period" confirm="Confirm renewal" run={async () => {
+                      await api(`${base}/renew`, 'POST', {});
+                      society.reload();
+                    }} />
+                  </p>
+                </>
+              )}
+              <h2 className="spaced">{s.subscription ? 'Change plan or start date' : 'Start a plan'}</h2>
               {saved && <div className="note success">Plan saved.</div>}
               <Form
                 button="Save plan"

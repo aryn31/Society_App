@@ -22,6 +22,13 @@ export class MembershipsService {
     return rows.map((row) => row.role);
   }
 
+  async societyStatus(societyId: string) {
+    const row = await this.db.run({ societyId }, (tx) =>
+      tx.selectFrom('society').select('status').where('id', '=', societyId).executeTakeFirst(),
+    );
+    return row?.status;
+  }
+
   /** The caller's own memberships, across societies. */
   ownMemberships(tx: Tx, userId: string) {
     return tx.selectFrom('membership').select(['id', 'society_id', 'role'])

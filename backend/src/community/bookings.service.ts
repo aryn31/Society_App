@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { sql } from 'kysely';
 import { AuditService } from '../audit/index.js';
 import { UsersService } from '../auth/index.js';
+import { NotificationsService } from '../notifications/index.js';
 import { DatabaseService, type BookingStatus, type Tx } from '../database/index.js';
 import type { BookingDto } from './community.dto.js';
 
@@ -15,6 +16,7 @@ export class BookingsService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private async named(tx: Tx, rows: { user_id: string; start_time: string; end_time: string }[]) {
@@ -70,6 +72,11 @@ export class BookingsService {
         societyId, actorUserId: userId, action: 'booking.requested', entityType: 'booking', entityId: row.id,
         detail: { name: input.title, date: input.date },
       });
+      const managers = await this.notifications.idsWithRole(tx, societyId, ['society_admin', 'committee']);
+      await this.notifications.notify(tx, societyId, managers.filter((m) => m !== userId), {
+        kind: 'booking', title: `Clubhouse requested: ${input.title}`, body: `${input.date}, ${input.start}–${input.end}`,
+        link: `/society/${societyId}/clubhouse`,
+      });
       return row;
     });
   }
@@ -86,7 +93,7 @@ export class BookingsService {
 
   decide(societyId: string, bookingId: string, decision: 'approved' | 'rejected', actorUserId: string) {
     return this.db.run({ societyId }, async (tx) => {
-      const b = await tx.selectFrom('booking').select(['id', 'title', 'event_date', 'start_time', 'end_time', 'status'])
+      const b = await tx.selectFrom('booking').select(['id', 'user_id', 'title', 'event_date', 'start_time', 'end_time', 'status'])
         .where('id', '=', bookingId).forUpdate().executeTakeFirst();
       if (!b) throw new NotFoundException('Booking not found');
       if (b.status !== 'pending') throw new ConflictException('This booking has already been decided');
@@ -98,6 +105,11 @@ export class BookingsService {
       await this.audit.record(tx, {
         societyId, actorUserId, action: `booking.${decision}`, entityType: 'booking', entityId: b.id,
         detail: { name: b.title, date: b.event_date },
+      });
+      await this.notifications.notify(tx, societyId, [b.user_id], {
+        kind: 'booking', title: `Clubhouse booking ${decision}: ${b.title}`,
+        body: `Your request for ${b.event_date}, ${b.start_time.slice(0, 5)}–${b.end_time.slice(0, 5)} was ${decision}.`,
+        link: `/society/${societyId}/clubhouse`,
       });
     });
   }

@@ -21,6 +21,12 @@ export type ChargeBasis = 'flat' | 'sqft' | 'car' | 'two_wheeler';
 export type BookingStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 export type BlacklistKind = 'resident' | 'visitor' | 'vendor' | 'other';
 
+export type ComplaintCategory = 'plumbing' | 'electrical' | 'lift' | 'cleaning' | 'security' | 'parking' | 'noise' | 'water' | 'other';
+export type ComplaintPriority = 'low' | 'medium' | 'high';
+export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+export type NoticeKind = 'notice' | 'circular' | 'water' | 'power';
+export type NoticeAudience = 'all' | 'tower' | 'role' | 'flat';
+
 export type Relation = 'owner' | 'tenant' | 'family';
 export type Period = 'monthly' | 'quarterly' | 'yearly';
 export type VehicleKind = 'car' | 'two_wheeler' | 'other';
@@ -46,6 +52,7 @@ export interface Database {
     plan_id: string;
     starts_on: string;
     ends_on: ColumnType<string, unknown, never>;
+    price_paise: number;
     created_at: CreatedAt;
   };
   tower: { id: Generated<string>; society_id: string; name: string };
@@ -220,6 +227,7 @@ export interface Database {
     updated_at: ColumnType<Date, never, Date>;
   };
   society_group: { id: Generated<string>; name: string; created_at: CreatedAt };
+  group_manager: { group_id: string; user_id: string; created_at: CreatedAt };
   booking: {
     id: Generated<string>;
     society_id: string;
@@ -251,4 +259,68 @@ export interface Database {
     lifted_by: ColumnType<string | null, never, string>;
     lift_note: ColumnType<string | null, never, string | null>;
   };
+  subscription_payment: {
+    id: Generated<string>;
+    society_id: string;
+    subscription_id: string;
+    amount_paise: number;
+    received_on: Generated<string>;
+    reference: string | null;
+    note: string | null;
+    recorded_by: string;
+    created_at: CreatedAt;
+  };
+  notification: {
+    id: Generated<string>;
+    society_id: string;
+    user_id: string;
+    kind: string;
+    title: string;
+    body: Generated<string>;
+    link: string | null;
+    read_at: ColumnType<Date | null, never, Date>;
+    email_status: ColumnType<'pending' | 'sent' | 'failed' | 'skipped', 'pending' | 'skipped' | undefined, 'pending' | 'sent' | 'failed' | 'skipped'>;
+    email_attempts: ColumnType<number, never, number>;
+    created_at: CreatedAt;
+  };
+  device_token: { id: Generated<string>; user_id: string; token: string; platform: 'android' | 'ios' | 'web'; created_at: CreatedAt };
+  complaint: {
+    id: Generated<string>;
+    society_id: string;
+    number: string;
+    created_by: string;
+    flat_id: string | null;
+    category: ComplaintCategory;
+    priority: ColumnType<ComplaintPriority, ComplaintPriority | undefined, ComplaintPriority>;
+    title: string;
+    description: string;
+    status: ColumnType<ComplaintStatus, ComplaintStatus | undefined, ComplaintStatus>;
+    assigned_to: ColumnType<string | null, never, string | null>;
+    resolution_note: ColumnType<string | null, never, string | null>;
+    resolved_at: ColumnType<Date | null, never, Date | null>;
+    closed_at: ColumnType<Date | null, never, Date>;
+    rating: ColumnType<number | null, never, number | null>;
+    created_at: CreatedAt;
+  };
+  complaint_event: {
+    id: Generated<string>;
+    society_id: string;
+    complaint_id: string;
+    actor_user_id: string | null;
+    kind: 'comment' | 'status' | 'assigned' | 'priority' | 'rating';
+    body: Generated<string>;
+    internal: Generated<boolean>;
+    created_at: CreatedAt;
+  };
+  notice: {
+    id: Generated<string>;
+    society_id: string;
+    kind: NoticeKind;
+    title: string;
+    body: string;
+    audience: Generated<NoticeAudience>;
+    created_by: string;
+    created_at: CreatedAt;
+  };
+  notice_target: { society_id: string; notice_id: string; value: string };
 }

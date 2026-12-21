@@ -85,7 +85,17 @@ export class PropertyService {
         .select(['vehicle.id', 'vehicle.number', 'vehicle.kind', 'flat.id as flat_id', 'flat.number as flat_number', 'tower.name as tower'])
         .where((eb) => eb.or([eb('vehicle.number', 'ilike', like), eb(sql`tower.name || '-' || flat.number`, 'ilike', like)]))
         .orderBy('vehicle.number').limit(query.limit).execute();
-      return { people, vehicles };
+      // Flag anyone on the active blacklist, without revealing the reason.
+      const listed = await tx.selectFrom('blacklist_entry').select(['name', 'phone', 'vehicle_number']).where('lifted_at', 'is', null).execute();
+      const digits = (v: string | null) => (v ?? '').replace(/\D/g, '').slice(-10);
+      const plate = (v: string | null) => (v ?? '').replace(/\s|-/g, '').toUpperCase();
+      return {
+        people: people.map((p) => ({
+          ...p,
+          blacklisted: listed.some((e) => e.name.toLowerCase() === p.name.toLowerCase() || (digits(e.phone).length >= 6 && digits(e.phone) === digits(p.phone))),
+        })),
+        vehicles: vehicles.map((v) => ({ ...v, blacklisted: listed.some((e) => e.vehicle_number && plate(e.vehicle_number) === plate(v.number)) })),
+      };
     });
   }
 
