@@ -5,7 +5,7 @@ import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
 import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
-import { Badge, BarChart, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, formatMoney, Form, monthLabel, Person, Stat, Table, useLoad, usePaged } from '../ui';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTabs } from './audit';
 import { Layout } from './layout';
 
@@ -276,11 +276,11 @@ function Members() {
       <div className="filters">
         <input aria-label="Search members" placeholder="Search by name or email" value={search}
           onChange={(e) => { setSearch(e.target.value); members.setOffset(0); }} />
-        <select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); members.setOffset(0); }}>
+        <Select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); members.setOffset(0); }}>
           <option value="">All roles</option>
           <option value="guard">Guard / Security staff</option>
           {Object.entries(ROLE_NAMES).filter(([r]) => r !== 'guard').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        </Select>
       </div>
       <Table list={members} empty={role || search ? 'No members match.' : 'No members yet.'} columns={columns} />
     </>
@@ -310,9 +310,9 @@ function Invitations({ base }: { base: string }) {
           <Field label="Name"><input name="name" required maxLength={120} /></Field>
           <Field label="Email"><input name="email" type="email" required /></Field>
           <Field label="Role">
-            <select name="role" defaultValue="resident">
+            <Select name="role" defaultValue="resident">
               {Object.entries(ROLE_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </Select>
           </Field>
         </Form>
       </div>

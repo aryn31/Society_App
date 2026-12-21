@@ -128,6 +128,11 @@ cd frontend && npm test
 
 ## Changelog
 
+### 21 December 2026 (interface polish)
+
+- Dropdowns now open a styled list instead of the browser's own, with one chevron, keyboard control and a check mark on the chosen item. Multi-select lists stay native.
+- Even 1.25rem spacing between cards, stat rows, filters and tabs on every page.
+
 ### 21 December 2026 (milestone 4)
 
 - Completed milestone 4: complaints, notices, notifications, dashboards and subscription states.

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import type { Plan, PlatformSociety } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatMoney, Form, Table, useLoad } from '../ui';
+import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, Select, Table, useLoad } from '../ui';
 import { PlatformLayout } from './platform';
 
 const PERIOD_NAMES = { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
@@ -12,12 +12,12 @@ export function PlanSelect({ optional = false, current }: { optional?: boolean; 
   const plans = useLoad<Plan[]>('/platform/plans').data?.filter((p) => p.active) ?? [];
   return (
     <Field label={optional ? 'Plan (optional)' : 'Plan'}>
-      <select name="planId" required={!optional} key={plans.length} defaultValue={current ?? ''}>
+      <Select name="planId" required={!optional} key={plans.length} defaultValue={current ?? ''}>
         <option value="">{plans.length ? 'Choose a plan' : 'No plans yet'}</option>
         {plans.map((p) => (
           <option key={p.id} value={p.id}>{p.name} · {PERIOD_NAMES[p.period]} · {formatMoney(p.price_paise)}</option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -43,9 +43,9 @@ export function PlansPage() {
         >
           <Field label="Name"><input name="name" required maxLength={80} /></Field>
           <Field label="Billed">
-            <select name="period">
+            <Select name="period">
               {Object.entries(PERIOD_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="Price (₹)"><input name="price" type="number" min="0" step="0.01" max="20000000" required /></Field>
         </Form>

@@ -4,7 +4,7 @@ import { api } from '../api';
 import {
   COMPLAINT_CATEGORIES, STATUS_NAMES, type ComplaintDetail, type ComplaintRow, type ComplaintStatus,
 } from '../types';
-import { Badge, ErrorNote, Field, formatDateTime, Form, Stat, Table, useLoad, usePaged } from '../ui';
+import { Badge, ErrorNote, Field, Form, formatDateTime, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 export function ComplaintsPage() {
@@ -42,9 +42,9 @@ function Complaints() {
             navigate(`${path}/complaints/${id}`);
           }}>
             <Field label="Category">
-              <select name="category">
+              <Select name="category">
                 {Object.entries(COMPLAINT_CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Short title"><input name="title" required maxLength={120} /></Field>
             <Field label="What is the problem?"><textarea name="description" required rows={3} maxLength={2000} /></Field>
@@ -54,10 +54,10 @@ function Complaints() {
       )}
       {managesComplaints && (
         <div className="filters">
-          <select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); list.setOffset(0); }}>
+          <Select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); list.setOffset(0); }}>
             <option value="">All statuses</option>
             {Object.entries(STATUS_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          </Select>
         </div>
       )}
       <Table list={list} empty={managesComplaints ? 'No complaints.' : 'You have not raised any complaints.'} columns={[
@@ -111,15 +111,15 @@ function Complaint() {
               c.reload();
             }}>
               <Field label="Priority">
-                <select name="priority" defaultValue={d.priority}>
+                <Select name="priority" defaultValue={d.priority}>
                   <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Assign to staff">
-                <select name="assignee" defaultValue="">
+                <Select name="assignee" defaultValue="">
                   <option value="">Nobody</option>
                   {assignees.data?.map((a) => <option key={a.userId} value={a.userId}>{a.name}</option>)}
-                </select>
+                </Select>
               </Field>
             </Form>
           )}
@@ -145,10 +145,10 @@ function Complaint() {
             }}>
               <p>Is it fixed? Close it, or reopen it if not. It closes by itself after 7 days.</p>
               <Field label="Rate the work (optional)">
-                <select name="rating" defaultValue="">
+                <Select name="rating" defaultValue="">
                   <option value="">No rating</option>
                   {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}
-                </select>
+                </Select>
               </Field>
             </Form>
           )}

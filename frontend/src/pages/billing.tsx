@@ -1,7 +1,7 @@
 import { Banknote, Clock, FileDown, Receipt, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, download } from '../api';
-import { ConfirmButton, ErrorNote, Field, formatDate, formatMoney, Form, Stat, Table, useLoad, usePaged } from '../ui';
+import { ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 interface Bill {
@@ -119,14 +119,14 @@ function BillsTab({ base, manage }: { base: string; manage: boolean }) {
       {manage && <GenerateBills base={base} period={period} done={(m) => { setNotice(m); refresh(); }} />}
       <div className="toolbar">
         <input aria-label="Search bills" placeholder="Search flat, name or bill number" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="unpaid">Unpaid</option>
           <option value="overdue">Overdue</option>
           <option value="partially_paid">Partly paid</option>
           <option value="paid">Paid</option>
           <option value="cancelled">Cancelled</option>
-        </select>
+        </Select>
       </div>
       <Table
         list={list}
@@ -273,18 +273,18 @@ function PaymentsTab({ base, manage }: { base: string; manage: boolean }) {
             list.reload();
           }}>
             <Field label="Flat">
-              <select name="flatId" required defaultValue="">
+              <Select name="flatId" required defaultValue="">
                 <option value="" disabled>Choose a flat</option>
                 {flats.data?.map((f) => <option key={f.id} value={f.id}>{f.tower}-{f.number}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Amount in rupees"><input name="amount" type="number" min="1" step="0.01" required /></Field>
             <Field label="Paid by">
-              <select name="method" defaultValue="cash">
+              <Select name="method" defaultValue="cash">
                 <option value="cash">Cash</option>
                 <option value="cheque">Cheque</option>
                 <option value="bank_transfer">Bank transfer</option>
-              </select>
+              </Select>
             </Field>
             <Field label="Date received (optional)"><input name="receivedOn" type="date" max={new Date().toISOString().slice(0, 10)} /></Field>
             <Field label="Cheque number or reference (optional)"><input name="reference" maxLength={80} /></Field>
@@ -339,7 +339,7 @@ function SetupTab({ base, manage, isAdmin }: { base: string; manage: boolean; is
             }}>
               <Field label="Name"><input name="name" required maxLength={80} placeholder="Maintenance" /></Field>
               <Field label="Charged">
-                <select name="basis" defaultValue="flat">{Object.entries(BASIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <Select name="basis" defaultValue="flat">{Object.entries(BASIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
               </Field>
               <Field label="Amount in rupees"><input name="amount" type="number" min="0" step="0.01" required /></Field>
               <Field label="Tax % (optional)"><input name="tax" type="number" min="0" max="100" step="0.01" /></Field>

@@ -306,3 +306,74 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .
 .badge.resolved, .badge.closed, .badge.low { background: #e3f4e9; color: #1f6b3a; }
 .badge.closed { background: #eef0f6; color: var(--muted); }
 .shell .badge.restricted, .shell .badge.suspended { background: #fdeceb; color: #8c2f2a; }
+
+/* Even spacing for dashboard rows and cards: one 1.25rem step between everything. */
+.stats { gap: 1.25rem; margin-bottom: 1.25rem; }
+.columns { gap: 1.25rem; margin-bottom: 1.25rem; align-items: stretch; }
+.columns > .card { margin: 0; display: flex; flex-direction: column; }
+.columns > .card > :last-child { margin-bottom: 0; }
+.columns > .card > .muted:last-child, .columns > .card > a:last-child { margin-top: auto; padding-top: .8rem; }
+.card.narrow, .card.invite, .spaced-card { margin-bottom: 1.25rem; }
+.stat > span:last-child { min-width: 0; }
+.stat strong { overflow-wrap: anywhere; }
+.hero { margin-bottom: 1.25rem; }
+.content > h2:first-child, .content > header + h2 { margin-top: 0; }
+
+/* Any page: cards that follow each other, or follow a stat row, a filter bar or a table, keep the same step. */
+.content :not(.columns) > .card + .card,
+.content :not(.columns) > .stats + .card,
+.content :not(.columns) > .filters + .card,
+.content :not(.columns) > .note + .card,
+.content :not(.columns) > .tabs + .card { margin-top: 1.25rem; }
+.content > .note, .content > .tabs { margin-bottom: 1.25rem; }
+.filters { margin-bottom: 1.25rem; }
+.pager { margin-top: 1rem; }
+.content section > h2:first-child { margin-top: 0; }
+.content :not(.columns) > section + section { margin-top: 2rem; }
+
+/* Dropdowns: one chevron, with room for it, instead of the browser's cramped default arrow. */
+select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.4rem;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6f8d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .8rem center;
+  background-size: 16px;
+}
+select:not([multiple]):focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select:disabled { opacity: .55; cursor: default; }
+.filters select { padding-right: 2.4rem; }
+
+/* Custom dropdown: a button that opens a styled list. */
+.select { position: relative; }
+.select-proxy { position: absolute; inset: auto 0 0 0; height: 1px; width: 100%; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+.select-trigger {
+  width: 100%; justify-content: flex-start; text-align: left; font-weight: 500; padding: .65rem 2.4rem .65rem .8rem;
+  border: 1px solid #d5dade; border-radius: 10px; background: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6f8d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .8rem center; background-size: 16px; transition: border-color .15s, box-shadow .15s, background-position .15s;
+}
+.select-trigger:hover:not(:disabled) { background-color: #fff; border-color: #b9c0e6; }
+.select-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-trigger .placeholder { color: var(--muted); }
+.select.open .select-trigger, .select-trigger:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); outline: none; }
+.select.open .select-trigger { transform: none; }
+.select-list {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + .35rem); max-height: 16rem; overflow-y: auto; margin: 0; padding: .3rem; list-style: none;
+  min-width: max-content; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 16px 40px -12px rgb(40 36 110 / .3), 0 2px 6px rgb(40 36 110 / .08); animation: select-in .12s ease-out;
+}
+.select-list.up { top: auto; bottom: calc(100% + .35rem); }
+.select-list li { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding: .5rem .7rem; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.select-list li.active { background: var(--accent-soft); }
+.select-list li[aria-selected='true'] { color: var(--accent-strong); font-weight: 700; }
+.select-list li.disabled { color: var(--muted); cursor: default; opacity: .6; }
+.filters .select { flex: 0 0 auto; min-width: 11rem; }
+@keyframes select-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .select-list { animation: none; } }

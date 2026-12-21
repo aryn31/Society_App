@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import { RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type LookupResult, type Occupancy, type Tower, type VehicleRow } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, Form, Table, useLoad, usePaged } from '../ui';
+import { Badge, ConfirmButton, ErrorNote, Field, Form, Select, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 // --- Towers: their own page in the menu ----------------------------------------
@@ -128,9 +128,9 @@ function MyVehicles() {
                 }}>
                   <Field label="Registration number"><input name="number" required maxLength={20} /></Field>
                   <Field label="Kind">
-                    <select name="kind">
+                    <Select name="kind">
                       {Object.entries(VEHICLE_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
+                    </Select>
                   </Field>
                 </Form>
               ) : <p className="muted">Only the owner or tenant can register vehicles.</p>}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { publicApi } from '../api';
 import { RELATION_NAMES } from '../types';
-import { Field, Form } from '../ui';
+import { Field, Form, Select } from '../ui';
 import { AuthCard, PasswordInput } from './auth';
 
 export function JoinPage() {
@@ -37,9 +37,9 @@ export function JoinPage() {
             <Field label="Tower"><input name="tower" required maxLength={60} /></Field>
             <Field label="Flat number"><input name="flat" required maxLength={20} /></Field>
             <Field label="I am the">
-              <select name="relation">
+              <Select name="relation">
                 {Object.entries(RELATION_NAMES).map(([value, label]) => <option key={value} value={value}>{label === 'Family' ? 'Family member' : label}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Your name"><input name="name" required maxLength={120} autoComplete="name" /></Field>
             <Field label="Password (at least 10 characters, or your current one)"><PasswordInput isNew /></Field>

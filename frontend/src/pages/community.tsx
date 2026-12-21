@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { BLACKLIST_NAMES, type BlacklistEntry, type Booking } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, Form, Table, useLoad, usePaged } from '../ui';
+import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, Select, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -132,9 +132,9 @@ function Blacklist() {
             list.reload();
           }}>
             <Field label="Who">
-              <select name="kind">
+              <Select name="kind">
                 {Object.entries(BLACKLIST_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Name"><input name="name" required maxLength={120} /></Field>
             <Field label="Phone (optional)"><input name="phone" type="tel" maxLength={20} /></Field>
@@ -147,15 +147,15 @@ function Blacklist() {
       <div className="filters">
         <input aria-label="Search" placeholder="Search name, phone, flat or vehicle" value={search}
           onChange={(e) => { setSearch(e.target.value); list.setOffset(0); }} />
-        <select aria-label="Who" value={kind} onChange={(e) => { setKind(e.target.value); list.setOffset(0); }}>
+        <Select aria-label="Who" value={kind} onChange={(e) => { setKind(e.target.value); list.setOffset(0); }}>
           <option value="">Everyone</option>
           {Object.entries(BLACKLIST_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <select aria-label="Show" value={show} onChange={(e) => { setShow(e.target.value); list.setOffset(0); }}>
+        </Select>
+        <Select aria-label="Show" value={show} onChange={(e) => { setShow(e.target.value); list.setOffset(0); }}>
           <option value="active">Currently blacklisted</option>
           <option value="lifted">Removed</option>
           <option value="all">All</option>
-        </select>
+        </Select>
       </div>
       <Table list={list} empty="Nobody is on the list." columns={[
         ['Name', (e) => <span><strong>{e.name}</strong><small>{[e.phone, e.flat_label, e.vehicle_number].filter(Boolean).join(' · ')}</small></span>],

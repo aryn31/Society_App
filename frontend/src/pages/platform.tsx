@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import type { PlatformDashboard, Society, SocietyGroup } from '../types';
-import { Badge, BarChart, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, formatMoney, monthLabel, useLoad, usePaged } from '../ui';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { AuditTable } from './audit';
 import { PlanSelect } from './plans';
 import { Layout } from './layout';
@@ -181,10 +181,10 @@ export function GroupsPage() {
                 reload();
               }
             }}>
-              <select name="societyId" aria-label={`Add a society to ${g.name}`} defaultValue="">
+              <Select name="societyId" aria-label={`Add a society to ${g.name}`} defaultValue="">
                 <option value="" disabled>Add a society…</option>
                 {ungrouped.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </Select>
               <button>Add</button>
             </form>
           )}

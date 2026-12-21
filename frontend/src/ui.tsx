@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Building2 } from 'lucide-react';
+import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Building2, Check } from 'lucide-react';
 import { Link } from 'react-router';
 import { api, ApiError } from './api';
 
@@ -239,3 +239,120 @@ export function BarChart({ data, labels }: { data: { label: string; a: number; b
 
 export const monthLabel = (period: string) =>
   new Date(`${period.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' });
+
+const textOf = (node: ReactNode): string =>
+  Children.toArray(node).map((c) => (typeof c === 'string' || typeof c === 'number' ? String(c) : isValidElement(c) ? textOf((c.props as { children?: ReactNode }).children) : '')).join('');
+
+/** The <option> elements in children, looking inside fragments and arrays. */
+const optionsOf = (node: ReactNode): ReactNode[] =>
+  Children.toArray(node).flatMap((c) =>
+    isValidElement(c) && c.type === Fragment ? optionsOf((c.props as { children?: ReactNode }).children) : [c]);
+
+/**
+ * A dropdown with a styled list, used instead of the browser's own. It is written like a
+ * <select>: <option> children, name, value or defaultValue, required, and onChange(e.target.value).
+ */
+export function Select(props: {
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  required?: boolean;
+  disabled?: boolean;
+  'aria-label'?: string;
+  onChange?: (event: { target: { value: string } }) => void;
+  children: ReactNode;
+}) {
+  const options = optionsOf(props.children).flatMap((c) =>
+    isValidElement(c) && c.type === 'option'
+      ? [{ value: String((c.props as { value?: string }).value ?? textOf((c.props as { children?: ReactNode }).children)), label: textOf((c.props as { children?: ReactNode }).children), disabled: Boolean((c.props as { disabled?: boolean }).disabled) }]
+      : [],
+  );
+  const [inner, setInner] = useState(props.defaultValue ?? options.find((o) => !o.disabled)?.value ?? '');
+  const value = props.value ?? inner;
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const current = options.find((o) => o.value === value);
+
+  const choose = (next: string) => {
+    setInner(next);
+    props.onChange?.({ target: { value: next } });
+    setOpen(false);
+    root.current?.querySelector('button')?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  // A form reset puts an uncontrolled dropdown back to where it started.
+  useEffect(() => {
+    const form = root.current?.closest('form');
+    if (!form || props.value !== undefined) return;
+    const reset = () => setInner(props.defaultValue ?? options.find((o) => !o.disabled)?.value ?? '');
+    form.addEventListener('reset', reset);
+    return () => form.removeEventListener('reset', reset);
+  });
+
+  const show = () => {
+    const box = root.current?.getBoundingClientRect();
+    setUp(Boolean(box && window.innerHeight - box.bottom < 260 && box.top > window.innerHeight - box.bottom));
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+
+  const step = (from: number, dir: 1 | -1) => {
+    for (let i = from + dir; i >= 0 && i < options.length; i += dir) if (!options[i]!.disabled) return i;
+    return from;
+  };
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') return setOpen(false);
+    if (e.key === 'Tab') return setOpen(false);
+    if (!['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    if (!open) return show();
+    if (e.key === 'ArrowDown') setActive(step(active, 1));
+    else if (e.key === 'ArrowUp') setActive(step(active, -1));
+    else if (e.key === 'Home') setActive(step(-1, 1));
+    else if (e.key === 'End') setActive(step(options.length, -1));
+    else if (options[active] && !options[active]!.disabled) choose(options[active]!.value);
+  };
+
+  return (
+    <div className={`select${open ? ' open' : ''}`} ref={root}>
+      {/* Keeps form submission and the browser's "required" check working. */}
+      {props.name !== undefined && (
+        <input className="select-proxy" tabIndex={-1} aria-hidden="true" name={props.name} value={value} required={props.required} onChange={() => {}} />
+      )}
+      <button
+        type="button" className="select-trigger" role="combobox" aria-haspopup="listbox" aria-expanded={open}
+        aria-controls={id} aria-label={props['aria-label']} disabled={props.disabled}
+        onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKey}
+      >
+        <span className={current && current.value !== '' ? '' : 'placeholder'}>{current?.label || '\u00a0'}</span>
+      </button>
+      {open && (
+        <ul id={id} role="listbox" className={`select-list${up ? ' up' : ''}`}>
+          {options.map((o, i) => (
+            <li
+              key={o.value + i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled}
+              className={`${i === active ? 'active' : ''}${o.disabled ? ' disabled' : ''}`}
+              onMouseEnter={() => !o.disabled && setActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => { e.preventDefault(); if (!o.disabled) choose(o.value); }}
+            >
+              <span>{o.label}</span>
+              {o.value === value && <Check size={15} aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

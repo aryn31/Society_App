@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { ROLE_NAMES, NOTICE_NAMES, type FlatRow, type NoticeRow, type Role, type Tower } from '../types';
-import { ConfirmButton, ErrorNote, Field, formatDateTime, Form, useLoad, usePaged } from '../ui';
+import { ConfirmButton, ErrorNote, Field, Form, formatDateTime, Select, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 export function NoticesPage() {
@@ -40,17 +40,17 @@ function Notices() {
             list.reload();
           }}>
             <Field label="Type">
-              <select name="kind">{Object.entries(NOTICE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <Select name="kind">{Object.entries(NOTICE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
             </Field>
             <Field label="Title"><input name="title" required maxLength={160} /></Field>
             <Field label="Message"><textarea name="body" required rows={4} maxLength={5000} /></Field>
             <Field label="Send to">
-              <select name="audience" value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <Select name="audience" value={audience} onChange={(e) => setAudience(e.target.value)}>
                 <option value="all">Everyone in the society</option>
                 <option value="tower">Chosen towers</option>
                 <option value="role">Chosen roles</option>
                 <option value="flat">Chosen flats</option>
-              </select>
+              </Select>
             </Field>
             {audience === 'tower' && (
               <div className="checks">{towers.data?.map((t) => <label key={t.id}><input data-target type="checkbox" value={t.id} />{t.name}</label>)}</div>

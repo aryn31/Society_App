@@ -5,7 +5,7 @@ import { api } from '../api';
 import {
   LIVING_NAMES, RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
 } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
+import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { FlatBilling } from './billing';
 import { SocietyLayout, useSociety } from './society';
 
@@ -89,9 +89,9 @@ function Property() {
               }}
             >
               <Field label="Tower">
-                <select name="towerId" required>
+                <Select name="towerId" required>
                   {towers.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label="Flat number"><input name="number" required maxLength={20} /></Field>
               <Field label="Floor (optional)"><input name="floor" type="number" min={-5} max={200} /></Field>
@@ -127,16 +127,16 @@ function Property() {
       <div className="filters">
         <input aria-label="Search flats" placeholder="Search flat (A-101) or resident" value={search}
           onChange={(e) => { setSearch(e.target.value); flats.setOffset(0); }} />
-        <select aria-label="Tower" value={towerId} onChange={(e) => { setTowerId(e.target.value); flats.setOffset(0); }}>
+        <Select aria-label="Tower" value={towerId} onChange={(e) => { setTowerId(e.target.value); flats.setOffset(0); }}>
           <option value="">All towers</option>
           {towers.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-        <select aria-label="Owner or tenant" value={living} onChange={(e) => { setLiving(e.target.value); flats.setOffset(0); }}>
+        </Select>
+        <Select aria-label="Owner or tenant" value={living} onChange={(e) => { setLiving(e.target.value); flats.setOffset(0); }}>
           <option value="">Owner and rented</option>
           <option value="owner">Owner-occupied</option>
           <option value="rented">Rented (tenant)</option>
           <option value="vacant">Vacant</option>
-        </select>
+        </Select>
       </div>
       <Table
         list={flats}
@@ -253,9 +253,9 @@ function Flat() {
             >
               <Field label="Name"><input name="name" required maxLength={120} /></Field>
               <Field label="Relation">
-                <select name="relation">
+                <Select name="relation">
                   {Object.entries(RELATION_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label="Email (needed to invite them)"><input name="email" type="email" /></Field>
               <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
@@ -311,9 +311,9 @@ function Vehicles({ flat, canEdit, url, reload }: { flat: FlatDetail; canEdit: b
         >
           <Field label="Registration number"><input name="number" required maxLength={20} /></Field>
           <Field label="Kind">
-            <select name="kind">
+            <Select name="kind">
               {Object.entries(VEHICLE_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </Select>
           </Field>
         </Form>
       )}
