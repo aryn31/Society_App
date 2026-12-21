@@ -43,18 +43,18 @@ function ReceiptLink({ url, name }: { url: string; name: string }) {
 
 type Tab = 'bills' | 'payments' | 'setup';
 
-export function BillingPage() {
+export function BillingPage({ initial = 'bills' }: { initial?: Tab }) {
   const { seesBilling } = useSociety();
   return (
     <SocietyLayout allowed={seesBilling}>
-      <Billing />
+      <Billing key={initial} initial={initial} />
     </SocietyLayout>
   );
 }
 
-function Billing() {
+function Billing({ initial }: { initial: Tab }) {
   const { base, managesBilling, isAdmin } = useSociety();
-  const [tab, setTab] = useState<Tab>('bills');
+  const [tab, setTab] = useState<Tab>(initial);
   const tabs: [Tab, string][] = [['bills', 'Bills'], ['payments', 'Payments'], ['setup', 'Charges & settings']];
   return (
     <>

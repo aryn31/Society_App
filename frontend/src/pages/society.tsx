@@ -6,7 +6,7 @@ import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
 import { ROLE_NAMES, type AuditEntry, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, formatDate, formatDateTime, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
-import { actionName, AuditTable } from './audit';
+import { actionName, AuditTabs } from './audit';
 import { Layout } from './layout';
 
 // What is shown follows the roles; the server enforces them.
@@ -27,18 +27,26 @@ export function useSociety() {
     seesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
     managesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
     mayHaveFlat: roles.some((r) => r !== 'guard' && r !== 'staff'),
+    seesLookup: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
+    seesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    managesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    managesBookings: roles.some((r) => r === 'society_admin' || r === 'committee'),
   };
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat } = useSociety();
+  const { membership, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist } = useSociety();
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
-  if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/members`, 'Members']);
-  if (seesBilling) links.push([`${path}/billing`, 'Billing']);
+  if (mayHaveFlat || seesLookup) links.push([`${path}/vehicles`, 'Vehicles']);
+  if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/towers`, 'Towers'], [`${path}/members`, 'Members']);
+  if (seesLookup) links.push([`${path}/directory`, 'Directory']);
+  if (seesBilling) links.push([`${path}/billing`, 'Billing'], [`${path}/billing/setup`, 'Charges & settings']);
+  links.push([`${path}/clubhouse`, 'Clubhouse']);
+  if (seesBlacklist) links.push([`${path}/blacklist`, 'Blacklist']);
   if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
-  if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit log']);
+  if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']);
   return (
     <Layout
       area="society"
@@ -184,7 +192,10 @@ export function MembersPage() {
 
 function Members() {
   const { base, isAdmin } = useSociety();
-  const members = usePaged<Member>(`${base}/members`);
+  const [role, setRole] = useState('');
+  const [search, setSearch] = useState('');
+  const query = new URLSearchParams({ ...(role && { role }), ...(search && { search }) }).toString();
+  const members = usePaged<Member>(`${base}/members${query ? `?${query}` : ''}`);
   const columns: Parameters<typeof Table<Member>>[0]['columns'] = [
     ['Name', (m) => <Person name={m.name} sub={m.email} />],
     ['Role', (m) => <span className="chip">{ROLE_NAMES[m.role]}</span>],
@@ -207,7 +218,16 @@ function Members() {
       <header><h1>Members</h1></header>
       {isAdmin ? <Invitations base={base} /> : null}
       <h2>Current members</h2>
-      <Table list={members} empty="No members yet." columns={columns} />
+      <div className="filters">
+        <input aria-label="Search members" placeholder="Search by name or email" value={search}
+          onChange={(e) => { setSearch(e.target.value); members.setOffset(0); }} />
+        <select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); members.setOffset(0); }}>
+          <option value="">All roles</option>
+          <option value="guard">Guard / Security staff</option>
+          {Object.entries(ROLE_NAMES).filter(([r]) => r !== 'guard').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+      <Table list={members} empty={role || search ? 'No members match.' : 'No members yet.'} columns={columns} />
     </>
   );
 }
@@ -269,8 +289,8 @@ export function SocietyAuditPage() {
   const { base, isAdmin } = useSociety();
   return (
     <SocietyLayout allowed={isAdmin}>
-      <header><h1>Audit log</h1></header>
-      <AuditTable path={`${base}/audit-log`} />
+      <header><h1>Audit logs</h1></header>
+      <AuditTabs path={`${base}/audit-log`} />
     </SocietyLayout>
   );
 }

@@ -35,10 +35,11 @@ export class PropertyService {
   // --- counts -----------------------------------------------------------------
 
   async counts(tx: Tx) {
-    const { rows } = await sql<{ towers: number; flats: number; occupied: number; residents: number }>`
+    const { rows } = await sql<{ towers: number; flats: number; occupied: number; rented: number; residents: number }>`
       SELECT (SELECT count(*) FROM tower)::int AS towers,
              (SELECT count(*) FROM flat)::int AS flats,
              (SELECT count(DISTINCT flat_id) FROM occupancy WHERE moved_out IS NULL AND lives_here)::int AS occupied,
+             (SELECT count(DISTINCT flat_id) FROM occupancy WHERE moved_out IS NULL AND lives_here AND relation = 'tenant')::int AS rented,
              (SELECT count(*) FROM occupancy WHERE moved_out IS NULL)::int AS residents`.execute(tx);
     const counts = rows[0]!;
     return { ...counts, vacant: counts.flats - counts.occupied };
@@ -51,7 +52,57 @@ export class PropertyService {
   // --- towers and flats -------------------------------------------------------
 
   listTowers(societyId: string) {
-    return this.in(societyId, (tx) => tx.selectFrom('tower').select(['id', 'name']).orderBy('name').execute());
+    return this.in(societyId, (tx) => tx.selectFrom('tower').select(['id', 'name'])
+      .select(sql<number>`(SELECT count(*) FROM flat f WHERE f.tower_id = tower.id)::int`.as('flats'))
+      .select(sql<number>`(SELECT count(DISTINCT o.flat_id) FROM occupancy o JOIN flat f ON f.id = o.flat_id
+                           WHERE f.tower_id = tower.id AND o.moved_out IS NULL AND o.lives_here)::int`.as('occupied'))
+      .orderBy('name').execute());
+  }
+
+  private like(search: string) {
+    return `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+  }
+
+  /** Directory: who is this person or vehicle, and which flat do they belong to. */
+  lookup(societyId: string, query: { search?: string; limit: number; offset: number }) {
+    return this.in(societyId, async (tx) => {
+      if (!query.search) return { people: [], vehicles: [] };
+      const like = this.like(query.search);
+      const people = await tx.selectFrom('occupancy')
+        .innerJoin('flat', 'flat.id', 'occupancy.flat_id')
+        .innerJoin('tower', 'tower.id', 'flat.tower_id')
+        .select(['occupancy.id', 'occupancy.name', 'occupancy.relation', 'occupancy.phone', 'occupancy.email',
+          'occupancy.lives_here', 'flat.id as flat_id', 'flat.number', 'tower.name as tower'])
+        .where('occupancy.moved_out', 'is', null)
+        .where((eb) => eb.or([
+          eb('occupancy.name', 'ilike', like), eb('occupancy.phone', 'ilike', like), eb('occupancy.email', 'ilike', like),
+          eb(sql`tower.name || '-' || flat.number`, 'ilike', like),
+        ]))
+        .orderBy('occupancy.name').limit(query.limit).offset(query.offset).execute();
+      const vehicles = await tx.selectFrom('vehicle')
+        .innerJoin('flat', 'flat.id', 'vehicle.flat_id')
+        .innerJoin('tower', 'tower.id', 'flat.tower_id')
+        .select(['vehicle.id', 'vehicle.number', 'vehicle.kind', 'flat.id as flat_id', 'flat.number as flat_number', 'tower.name as tower'])
+        .where((eb) => eb.or([eb('vehicle.number', 'ilike', like), eb(sql`tower.name || '-' || flat.number`, 'ilike', like)]))
+        .orderBy('vehicle.number').limit(query.limit).execute();
+      return { people, vehicles };
+    });
+  }
+
+  /** Every registered vehicle in the society. */
+  listVehicles(societyId: string, query: { search?: string; limit: number; offset: number }) {
+    return this.in(societyId, (tx) => {
+      let q = tx.selectFrom('vehicle')
+        .innerJoin('flat', 'flat.id', 'vehicle.flat_id')
+        .innerJoin('tower', 'tower.id', 'flat.tower_id')
+        .select(['vehicle.id', 'vehicle.number', 'vehicle.kind', 'flat.id as flat_id', 'flat.number as flat_number', 'tower.name as tower']);
+      if (query.search) {
+        const like = this.like(query.search);
+        q = q.where((eb) => eb.or([eb('vehicle.number', 'ilike', like), eb(sql`tower.name || '-' || flat.number`, 'ilike', like)]));
+      }
+      return q.orderBy('tower.name').orderBy('flat.number').orderBy('vehicle.number')
+        .limit(query.limit).offset(query.offset).execute();
+    });
   }
 
   createTower(societyId: string, name: string, actorUserId: string) {
@@ -77,7 +128,19 @@ export class PropertyService {
         .innerJoin('tower', 'tower.id', 'flat.tower_id')
         .select(['flat.id', 'flat.number', 'flat.floor', 'flat.type', 'flat.area_sqft', 'tower.name as tower'])
         .select(sql<number>`(SELECT count(*) FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL)::int`.as('residents'))
-        .select(sql<boolean>`EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here)`.as('occupied'));
+        .select(sql<boolean>`EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here)`.as('occupied'))
+        .select(sql<'owner' | 'rented' | null>`CASE
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here AND o.relation = 'tenant') THEN 'rented'
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here) THEN 'owner'
+        END`.as('living'));
+      if (query.living === 'vacant') {
+        select = select.where(sql<boolean>`NOT EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here)`);
+      } else if (query.living) {
+        select = select.where(sql<boolean>`(CASE
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here AND o.relation = 'tenant') THEN 'rented'
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here) THEN 'owner'
+        END) = ${query.living}`);
+      }
       if (query.towerId) select = select.where('flat.tower_id', '=', query.towerId);
       if (query.search) {
         const like = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
@@ -124,6 +187,10 @@ export class PropertyService {
     const flat = await tx.selectFrom('flat')
       .innerJoin('tower', 'tower.id', 'flat.tower_id')
       .select(['flat.id', 'flat.number', 'flat.floor', 'flat.type', 'flat.area_sqft', 'tower.name as tower'])
+      .select(sql<'owner' | 'rented' | null>`CASE
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here AND o.relation = 'tenant') THEN 'rented'
+          WHEN EXISTS (SELECT 1 FROM occupancy o WHERE o.flat_id = flat.id AND o.moved_out IS NULL AND o.lives_here) THEN 'owner'
+        END`.as('living'))
       .where('flat.id', '=', flatId)
       .executeTakeFirst();
     if (!flat) throw new NotFoundException('Flat not found');

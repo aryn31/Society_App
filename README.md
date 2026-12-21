@@ -22,6 +22,14 @@ residential complexes. Many societies use one service, and each sees only its ow
   each society's own keys; oldest bill paid first; advances carried forward; PDF receipts
 - Collection report for a month (screen, CSV, PDF)
 - Residents see their bills and pay online from "My flat"
+- Clubhouse booking: residents request a date and time, the admin or committee approves, and approved slots cannot overlap
+- Blacklist of residents, visitors, vendors and others, visible to guards, managed by the admin and committee
+- Towers in their own menu entry; vehicles page; Directory lookup by name, phone, flat or vehicle number
+- Property shows owner-occupied or rented (tenant) and can be filtered by it
+- Members can be filtered by role (including guards) and searched
+- Charges & settings has its own menu entry under Billing
+- Two audit logs: Admin log (society admins) and Other activity log (everyone else)
+- Platform owner can put societies into groups
 - Separate data for each society, enforced in the application and the database
 
 ## Not built yet
@@ -108,6 +116,16 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 21 December 2026
+
+- Changed the signed-in app to an indigo theme with refreshed sidebar, stat cards and buttons.
+- Renamed "Kaun hai" to Directory.
+- Added Towers, Vehicles, Directory, Clubhouse, Blacklist and Charges & settings to the society menu, and Groups to Super Admin.
+- Property: owner-occupied / rented shown and filterable. Members: role filter (guards) and search.
+- Clubhouse booking with approval, blacklist, groups of societies, and the audit log split into Admin and Other activity logs.
+- New migration `005_community.sql`; new tests in `backend/test/community.test.ts`. Run `npm run migrate`.
+- Group access is managed by the platform owner only. Group managers cannot sign in as a group yet.
 
 ### 15 December 2026
 

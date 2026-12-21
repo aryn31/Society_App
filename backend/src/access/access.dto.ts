@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { PASSWORD_MAX, PASSWORD_MIN } from '../auth/index.js';
+import { PageQuery } from '../common/page.dto.js';
 import { Email, Trim } from '../common/transforms.js';
 import type { Role } from '../database/index.js';
 import { ROLES } from './permissions.js';
@@ -25,4 +26,12 @@ export class AcceptInviteDto {
 
   @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @Length(1, 120)
   name?: string;
+}
+
+export class MemberQuery extends PageQuery {
+  @ApiPropertyOptional() @IsOptional() @IsIn(ROLES)
+  role?: Role;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(60)
+  search?: string;
 }

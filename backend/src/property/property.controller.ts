@@ -7,7 +7,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, type Principal } from '../auth/index.js';
 import { ImportService } from './import.service.js';
-import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, MoveOutDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
+import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, LookupQuery, MoveOutDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
 import { PropertyService } from './property.service.js';
 
 const Id = (name: string) => Param(name, ParseUUIDPipe);
@@ -40,6 +40,16 @@ export class PropertyController {
   @Delete('towers/:towerId') @HttpCode(204) @RequirePermission('property.manage')
   async removeTower(@Param('societyId') societyId: string, @Id('towerId') towerId: string, @CurrentUser() user: Principal) {
     await this.property.deleteTower(societyId, towerId, user.userId);
+  }
+
+  @Get('lookup') @RequirePermission('lookup.read')
+  lookup(@Param('societyId') societyId: string, @Query() query: LookupQuery) {
+    return this.property.lookup(societyId, query);
+  }
+
+  @Get('vehicles') @RequirePermission('lookup.read')
+  vehicles(@Param('societyId') societyId: string, @Query() query: LookupQuery) {
+    return this.property.listVehicles(societyId, query);
   }
 
   @Get('flats') @RequirePermission('property.read')

@@ -30,14 +30,18 @@ export class MembershipsService {
       .execute();
   }
 
-  list(societyId: string, page: { limit: number; offset: number }) {
+  list(societyId: string, page: { limit: number; offset: number }, filter: { role?: Role; search?: string } = {}) {
     return this.db.run({ societyId }, async (tx) => {
-      const rows = await tx.selectFrom('membership').select(['id', 'user_id', 'role', 'created_at'])
+      let q = tx.selectFrom('membership').select(['id', 'user_id', 'role', 'created_at'])
         .where('society_id', '=', societyId)
-        .where('ended_at', 'is', null)
-        .orderBy('created_at').orderBy('id')
-        .limit(page.limit).offset(page.offset)
-        .execute();
+        .where('ended_at', 'is', null);
+      if (filter.role) q = q.where('role', '=', filter.role);
+      if (filter.search) {
+        const like = `%${filter.search.replace(/[\\%_]/g, '\\$&')}%`;
+        q = q.where('user_id', 'in', tx.selectFrom('app_user').select('id')
+          .where((eb) => eb.or([eb('name', 'ilike', like), eb('email', 'ilike', like)])));
+      }
+      const rows = await q.orderBy('created_at').orderBy('id').limit(page.limit).offset(page.offset).execute();
       const users = await this.users.findPublicByIds(tx, rows.map((row) => row.user_id));
       const byId = new Map(users.map((user) => [user.id, user]));
       return rows.map((row) => ({

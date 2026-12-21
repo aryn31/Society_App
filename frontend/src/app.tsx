@@ -4,9 +4,11 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
 import { BillingPage } from './pages/billing';
+import { BlacklistPage, ClubhousePage } from './pages/community';
 import { JoinPage } from './pages/join';
 import { LandingPage } from './pages/landing';
-import { PlatformAuditPage, SocietiesPage } from './pages/platform';
+import { LookupPage, TowersPage, VehiclesPage } from './pages/people';
+import { GroupsPage, PlatformAuditPage, SocietiesPage } from './pages/platform';
 import { PlansPage, PlatformSocietyPage } from './pages/plans';
 import { FlatPage, MyFlatPage, PropertyPage } from './pages/property';
 import { RequestsPage, SettingsPage } from './pages/settings';
@@ -81,6 +83,7 @@ export function App() {
           <Route path="/choose" element={<SignedIn><Home choose /></SignedIn>} />
           <Route path="/platform/societies" element={<SignedIn><PlatformOnly><SocietiesPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/societies/:societyId" element={<SignedIn><PlatformOnly><PlatformSocietyPage /></PlatformOnly></SignedIn>} />
+          <Route path="/platform/groups" element={<SignedIn><PlatformOnly><GroupsPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/plans" element={<SignedIn><PlatformOnly><PlansPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />
           <Route path="/society/:societyId" element={<SignedIn><SocietyOverviewPage /></SignedIn>} />
@@ -90,6 +93,12 @@ export function App() {
           <Route path="/society/:societyId/property" element={<SignedIn><PropertyPage /></SignedIn>} />
           <Route path="/society/:societyId/property/:flatId" element={<SignedIn><FlatPage /></SignedIn>} />
           <Route path="/society/:societyId/billing" element={<SignedIn><BillingPage /></SignedIn>} />
+          <Route path="/society/:societyId/billing/setup" element={<SignedIn><BillingPage initial="setup" /></SignedIn>} />
+          <Route path="/society/:societyId/towers" element={<SignedIn><TowersPage /></SignedIn>} />
+          <Route path="/society/:societyId/vehicles" element={<SignedIn><VehiclesPage /></SignedIn>} />
+          <Route path="/society/:societyId/directory" element={<SignedIn><LookupPage /></SignedIn>} />
+          <Route path="/society/:societyId/clubhouse" element={<SignedIn><ClubhousePage /></SignedIn>} />
+          <Route path="/society/:societyId/blacklist" element={<SignedIn><BlacklistPage /></SignedIn>} />
           <Route path="/society/:societyId/requests" element={<SignedIn><RequestsPage /></SignedIn>} />
           <Route path="/society/:societyId/settings" element={<SignedIn><SettingsPage /></SignedIn>} />
           <Route path="*" element={<Navigate to="/" replace />} />

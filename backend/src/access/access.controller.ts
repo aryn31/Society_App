@@ -14,7 +14,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
-import { AcceptInviteDto, InviteDto } from './access.dto.js';
+import { AcceptInviteDto, InviteDto, MemberQuery } from './access.dto.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembershipsService } from './memberships.service.js';
 import { RequirePermission, SocietyGuard } from './society.guard.js';
@@ -41,8 +41,8 @@ export class MembersController {
   ) {}
 
   @Get('members') @RequirePermission('members.read')
-  list(@Param('societyId') societyId: string, @Query() page: PageQuery) {
-    return this.memberships.list(societyId, page);
+  list(@Param('societyId') societyId: string, @Query() page: MemberQuery) {
+    return this.memberships.list(societyId, page, page);
   }
 
   @Delete('members/:membershipId') @HttpCode(204) @RequirePermission('members.manage')

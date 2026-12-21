@@ -42,6 +42,15 @@ export class FlatQuery extends PageQuery {
 
   @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(60)
   search?: string;
+
+  /** Who lives there now: the owner, a tenant (rented), or nobody. */
+  @ApiPropertyOptional() @IsOptional() @IsIn(['owner', 'rented', 'vacant'])
+  living?: 'owner' | 'rented' | 'vacant';
+}
+
+export class LookupQuery extends PageQuery {
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(60)
+  search?: string;
 }
 
 export class FamilyMemberDto {

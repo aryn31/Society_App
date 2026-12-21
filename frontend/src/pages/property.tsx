@@ -1,9 +1,9 @@
-import { Building2, DoorClosed, DoorOpen, Download, Users } from 'lucide-react';
+import { Building2, DoorClosed, DoorOpen, Download, Home, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../api';
 import {
-  RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
+  LIVING_NAMES, RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
 } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
 import { FlatBilling } from './billing';
@@ -24,13 +24,15 @@ export function PropertyPage() {
 
 function Property() {
   const { base, path, isAdmin } = useSociety();
+  const navigate = useNavigate();
   const summary = useLoad<PropertySummary>(`${base}/property-summary`);
   const towers = useLoad<Tower[]>(`${base}/towers`);
   const [towerId, setTowerId] = useState('');
+  const [living, setLiving] = useState('');
   const [search, setSearch] = useState('');
-  const [panel, setPanel] = useState<'' | 'flat' | 'tower' | 'import'>('');
+  const [panel, setPanel] = useState<'' | 'flat' | 'import'>('');
   const [notice, setNotice] = useState('');
-  const query = new URLSearchParams({ ...(towerId && { towerId }), ...(search && { search }) }).toString();
+  const query = new URLSearchParams({ ...(towerId && { towerId }), ...(living && { living }), ...(search && { search }) }).toString();
   const flats = usePaged<FlatRow>(`${base}/flats${query ? `?${query}` : ''}`);
 
   const changed = (message: string) => {
@@ -52,7 +54,7 @@ function Property() {
         <h1>Property</h1>
         {isAdmin && (
           <div className="actions">
-            <button onClick={toggle('tower')}>Towers</button>
+            <button onClick={() => navigate(`${path}/towers`)}>Towers</button>
             <button onClick={toggle('import')}>Import spreadsheet</button>
             <button className="primary" onClick={toggle('flat')}>Add flat</button>
           </div>
@@ -63,43 +65,11 @@ function Property() {
           <Stat icon={<Building2 size={20} />} label="Flats" value={summary.data.flats} />
           <Stat icon={<DoorClosed size={20} />} label="Occupied" value={summary.data.occupied} />
           <Stat icon={<DoorOpen size={20} />} label="Vacant" value={summary.data.vacant} />
+          <Stat icon={<Home size={20} />} label="Rented out" value={summary.data.rented} />
           <Stat icon={<Users size={20} />} label="People living or owning" value={summary.data.residents} />
         </div>
       )}
       {notice && <div className="note success">{notice}</div>}
-
-      {panel === 'tower' && (
-        <div className="card narrow">
-          <h2>Towers</h2>
-          <ul className="activity">
-            {towers.data?.map((t) => (
-              <li key={t.id}>
-                <strong>{t.name}</strong>
-                <span>
-                  <ConfirmButton
-                    label="Delete"
-                    confirm="Confirm delete"
-                    run={async () => {
-                      await api(`${base}/towers/${t.id}`, 'DELETE');
-                      towers.reload();
-                    }}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Form
-            button="Add tower"
-            submit={async (d, form) => {
-              await api(`${base}/towers`, 'POST', { name: d.name });
-              form.reset();
-              towers.reload();
-            }}
-          >
-            <Field label="Tower name"><input name="name" required maxLength={60} /></Field>
-          </Form>
-        </div>
-      )}
 
       {panel === 'flat' && (
         <div className="card narrow">
@@ -161,16 +131,22 @@ function Property() {
           <option value="">All towers</option>
           {towers.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
+        <select aria-label="Owner or tenant" value={living} onChange={(e) => { setLiving(e.target.value); flats.setOffset(0); }}>
+          <option value="">Owner and rented</option>
+          <option value="owner">Owner-occupied</option>
+          <option value="rented">Rented (tenant)</option>
+          <option value="vacant">Vacant</option>
+        </select>
       </div>
       <Table
         list={flats}
-        empty={search || towerId ? 'No flats match.' : 'No flats yet. Add them one by one or import a spreadsheet.'}
+        empty={search || towerId || living ? 'No flats match.' : 'No flats yet. Add them one by one or import a spreadsheet.'}
         columns={[
           ['Flat', (f) => <Link to={`${path}/property/${f.id}`}>{f.tower}-{f.number}</Link>],
           ['Type', (f) => f.type ?? '—'],
           ['Area', (f) => (f.area_sqft ? `${f.area_sqft} sq ft` : '—')],
           ['People', (f) => f.residents],
-          ['Status', (f) => <Badge value={f.occupied ? 'occupied' : 'vacant'} />],
+          ['Lives here', (f) => <Badge value={f.living ?? 'vacant'} />],
         ]}
       />
     </>
@@ -238,6 +214,7 @@ function Flat() {
       <header>
         <div>
           <h1>Flat {f.tower}-{f.number}</h1>
+          {f.living && <p><span className="chip">{LIVING_NAMES[f.living]}</span></p>}
           <p className="muted">{[f.type, f.area_sqft && `${f.area_sqft} sq ft`, f.floor !== null && `floor ${f.floor}`].filter(Boolean).join(' · ')}</p>
         </div>
         {isAdmin && f.occupancies.length === 0 && f.vehicles.length === 0 && (

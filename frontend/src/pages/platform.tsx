@@ -2,8 +2,8 @@ import { Building2, CircleCheck, Plus, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
-import type { Society } from '../types';
-import { Badge, Field, formatDate, Form, Person, Stat, Table, usePaged } from '../ui';
+import type { Society, SocietyGroup } from '../types';
+import { Badge, ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Stat, Table, useLoad, usePaged } from '../ui';
 import { AuditTable } from './audit';
 import { PlanSelect } from './plans';
 import { Layout } from './layout';
@@ -13,7 +13,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     <Layout
       area="platform"
       subtitle="Super Admin"
-      links={[['/platform/societies', 'Societies'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
+      links={[['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
       later={['Dashboard', 'Revenue', 'Support']}
     >
       {children}
@@ -101,6 +101,75 @@ export function PlatformAuditPage() {
     <PlatformLayout>
       <header><h1>Audit log</h1></header>
       <AuditTable path="/platform/audit-log" />
+    </PlatformLayout>
+  );
+}
+
+/** Societies run by one management company, kept together under a group. */
+export function GroupsPage() {
+  const groups = useLoad<SocietyGroup[]>('/platform/groups');
+  const societies = useLoad<(Society & { group_id: string | null })[]>('/platform/societies?limit=200');
+  const reload = () => { groups.reload(); societies.reload(); };
+  const ungrouped = societies.data?.filter((s) => !s.group_id) ?? [];
+  return (
+    <PlatformLayout>
+      <header><h1>Groups of societies</h1></header>
+      <p className="muted">Put the societies of one management company under a single group.</p>
+      <ErrorNote error={groups.error ?? societies.error} />
+      <div className="card narrow">
+        <h2>New group</h2>
+        <Form button="Add group" submit={async (d, form) => {
+          await api('/platform/groups', 'POST', { name: d.name });
+          form.reset();
+          reload();
+        }}>
+          <Field label="Group name"><input name="name" required maxLength={80} /></Field>
+        </Form>
+      </div>
+      {groups.data?.length === 0 && <p className="muted">No groups yet.</p>}
+      {groups.data?.map((g) => (
+        <section key={g.id} className="card spaced-card">
+          <div className="toolbar">
+            <h2>{g.name} <span className="chip">{g.societies.length} {g.societies.length === 1 ? 'society' : 'societies'}</span></h2>
+            {g.societies.length === 0 && (
+              <ConfirmButton label="Delete group" confirm="Confirm delete" run={async () => {
+                await api(`/platform/groups/${g.id}`, 'DELETE');
+                reload();
+              }} />
+            )}
+          </div>
+          <ul className="activity">
+            {g.societies.map((s) => (
+              <li key={s.id}>
+                <Link to={`/platform/societies/${s.id}`}>{s.name}</Link>
+                <span className="actions">
+                  <Badge value={s.status} />
+                  <ConfirmButton label="Remove" confirm="Confirm remove" run={async () => {
+                    await api(`/platform/societies/${s.id}/group`, 'PUT', { groupId: null });
+                    reload();
+                  }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          {ungrouped.length > 0 && (
+            <form className="filters" onSubmit={async (e) => {
+              e.preventDefault();
+              const societyId = new FormData(e.currentTarget).get('societyId');
+              if (societyId) {
+                await api(`/platform/societies/${societyId}/group`, 'PUT', { groupId: g.id });
+                reload();
+              }
+            }}>
+              <select name="societyId" aria-label={`Add a society to ${g.name}`} defaultValue="">
+                <option value="" disabled>Add a society…</option>
+                {ungrouped.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button>Add</button>
+            </form>
+          )}
+        </section>
+      ))}
     </PlatformLayout>
   );
 }

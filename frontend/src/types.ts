@@ -24,6 +24,7 @@ export interface Society {
   registration_details: string | null;
   status: string;
   created_at: string;
+  group_id?: string | null;
   rules: string | null;
   emergency_contacts: { name: string; phone: string }[];
 }
@@ -57,13 +58,19 @@ export interface PropertySummary {
   flats: number;
   occupied: number;
   vacant: number;
+  rented: number;
   residents: number;
 }
 
 export interface Tower {
   id: string;
   name: string;
+  flats: number;
+  occupied: number;
 }
+
+export type Living = 'owner' | 'rented' | null;
+export const LIVING_NAMES = { owner: 'Owner-occupied', rented: 'Rented (tenant)' };
 
 export interface FlatRow {
   id: string;
@@ -74,6 +81,7 @@ export interface FlatRow {
   area_sqft: number | null;
   residents: number;
   occupied: boolean;
+  living: Living;
 }
 
 export interface Occupancy {
@@ -123,4 +131,57 @@ export interface AuditEntry {
   actor_name: string | null;
   detail: Record<string, unknown>;
   created_at: string;
+}
+
+export interface VehicleRow {
+  id: string;
+  number: string;
+  kind: keyof typeof VEHICLE_NAMES;
+  flat_id: string;
+  flat_number: string;
+  tower: string;
+}
+
+export interface LookupResult {
+  people: {
+    id: string; name: string; relation: Relation; phone: string | null; email: string | null;
+    lives_here: boolean; flat_id: string; number: string; tower: string;
+  }[];
+  vehicles: VehicleRow[];
+}
+
+export type BookingStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface Booking {
+  id: string;
+  title: string;
+  event_date: string;
+  start_time: string;
+  end_time: string;
+  guests: number | null;
+  note: string | null;
+  status: BookingStatus;
+  booked_by: string | null;
+}
+
+export const BLACKLIST_NAMES = { resident: 'Resident', visitor: 'Visitor', vendor: 'Vendor / staff', other: 'Other' };
+
+export interface BlacklistEntry {
+  id: string;
+  kind: keyof typeof BLACKLIST_NAMES;
+  name: string;
+  phone: string | null;
+  flat_label: string | null;
+  vehicle_number: string | null;
+  reason: string;
+  created_at: string;
+  lifted_at: string | null;
+  lift_note: string | null;
+  added_by: string | null;
+}
+
+export interface SocietyGroup {
+  id: string;
+  name: string;
+  societies: { id: string; name: string; status: string }[];
 }

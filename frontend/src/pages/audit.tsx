@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AuditEntry } from '../types';
 import { formatDateTime, Table, usePaged } from '../ui';
 
@@ -26,15 +27,45 @@ const ACTIONS: Record<string, string> = {
   'vehicle.removed': 'Vehicle removed',
   'join.approved': 'Join request approved',
   'join.rejected': 'Join request rejected',
+  'booking.requested': 'Clubhouse requested',
+  'booking.approved': 'Clubhouse booking approved',
+  'booking.rejected': 'Clubhouse booking rejected',
+  'booking.cancelled': 'Clubhouse booking cancelled',
+  'blacklist.added': 'Added to blacklist',
+  'blacklist.lifted': 'Removed from blacklist',
+  'group.created': 'Group added',
+  'group.deleted': 'Group deleted',
+  'society.group_changed': 'Society group changed',
 };
 
 export const actionName = (action: string) => ACTIONS[action] ?? action;
 
 const describe = (detail: AuditEntry['detail']) =>
   [detail.name, detail.email, typeof detail.role === 'string' && detail.role.replace('_', ' '),
-    typeof detail.flats === 'number' && `${detail.flats} flats`]
+    typeof detail.flats === 'number' && `${detail.flats} flats`, typeof detail.date === 'string' && detail.date]
     .filter(Boolean)
     .join(' · ');
+
+/** Two logs: what administrators did, and what everyone else did. */
+export function AuditTabs({ path }: { path: string }) {
+  const [kind, setKind] = useState<'admin' | 'other'>('admin');
+  const tabs = [['admin', 'Admin log'], ['other', 'Other activity log']] as const;
+  return (
+    <>
+      <div className="tabs" role="tablist">
+        {tabs.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={kind === id} className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>{label}</button>
+        ))}
+      </div>
+      <p className="muted">
+        {kind === 'admin'
+          ? 'Everything done by society administrators.'
+          : 'What residents, guards, staff, committee members and the treasurer did.'}
+      </p>
+      <AuditTable key={kind} path={`${path}?kind=${kind}`} />
+    </>
+  );
+}
 
 export function AuditTable({ path }: { path: string }) {
   const list = usePaged<AuditEntry>(path);

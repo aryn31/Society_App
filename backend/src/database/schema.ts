@@ -18,6 +18,9 @@ export type PaymentMethod = 'online' | 'cash' | 'cheque' | 'bank_transfer';
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'bounced';
 export type ChargeBasis = 'flat' | 'sqft' | 'car' | 'two_wheeler';
 
+export type BookingStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type BlacklistKind = 'resident' | 'visitor' | 'vendor' | 'other';
+
 export type Relation = 'owner' | 'tenant' | 'family';
 export type Period = 'monthly' | 'quarterly' | 'yearly';
 export type VehicleKind = 'car' | 'two_wheeler' | 'other';
@@ -122,6 +125,7 @@ export interface Database {
     rules: ColumnType<string | null, never, string | null>;
     emergency_contacts: ColumnType<EmergencyContact[], never, string>;
     join_code: ColumnType<string, never, unknown>;
+    group_id: ColumnType<string | null, string | null | undefined, string | null>;
     created_at: CreatedAt;
   };
   membership: {
@@ -215,6 +219,36 @@ export interface Database {
     webhook_secret_enc: string;
     updated_at: ColumnType<Date, never, Date>;
   };
+  society_group: { id: Generated<string>; name: string; created_at: CreatedAt };
+  booking: {
+    id: Generated<string>;
+    society_id: string;
+    user_id: string;
+    facility: Generated<string>;
+    title: string;
+    event_date: string;
+    start_time: string;
+    end_time: string;
+    guests: number | null;
+    note: string | null;
+    status: Generated<BookingStatus>;
+    decided_by: ColumnType<string | null, never, string>;
+    decided_at: ColumnType<Date | null, never, Date>;
+    created_at: CreatedAt;
+  };
+  blacklist_entry: {
+    id: Generated<string>;
+    society_id: string;
+    kind: BlacklistKind;
+    name: string;
+    phone: string | null;
+    flat_label: string | null;
+    vehicle_number: string | null;
+    reason: string;
+    created_by: string;
+    created_at: CreatedAt;
+    lifted_at: ColumnType<Date | null, never, Date>;
+    lifted_by: ColumnType<string | null, never, string>;
+    lift_note: ColumnType<string | null, never, string | null>;
+  };
 }
-
-

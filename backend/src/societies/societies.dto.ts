@@ -1,8 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsEmail, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested,
+  ArrayMaxSize, IsArray, IsEmail, IsIn, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested,
 } from 'class-validator';
+import { PageQuery } from '../common/page.dto.js';
 import { Email, Trim } from '../common/transforms.js';
 
 export class SubscribeDto {
@@ -55,4 +56,21 @@ export class CreateSocietyDto {
 
   @ApiPropertyOptional() @IsOptional() @IsUUID()
   planId?: string;
+}
+
+export class GroupDto {
+  @ApiProperty() @Trim() @IsString() @Length(1, 80)
+  name: string;
+}
+
+export class SetGroupDto {
+  @ApiProperty({ nullable: true, description: 'null takes the society out of its group' })
+  @IsOptional() @IsUUID()
+  groupId: string | null;
+}
+
+export class AuditQuery extends PageQuery {
+  @ApiPropertyOptional({ description: 'admin: actions by society admins. other: everyone else.' })
+  @IsOptional() @IsIn(['admin', 'other'])
+  kind?: 'admin' | 'other';
 }

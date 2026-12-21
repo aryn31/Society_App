@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, PlatformGuard, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
-import { CreateSocietyDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
+import { AuditQuery, CreateSocietyDto, GroupDto, SetGroupDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
 import { SocietiesService } from './societies.service.js';
 
 @ApiTags('me')
@@ -54,6 +54,26 @@ export class PlatformController {
   auditLog(@Query() page: PageQuery) {
     return this.societies.auditForPlatform(page);
   }
+
+  @Get('groups')
+  groups() {
+    return this.societies.listGroups();
+  }
+
+  @Post('groups')
+  createGroup(@Body() body: GroupDto, @CurrentUser() user: Principal) {
+    return this.societies.createGroup(body.name, user.userId);
+  }
+
+  @Delete('groups/:groupId') @HttpCode(204)
+  async deleteGroup(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
+    await this.societies.deleteGroup(groupId, user.userId);
+  }
+
+  @Put('societies/:societyId/group') @HttpCode(204)
+  async setGroup(@Param('societyId', ParseUUIDPipe) societyId: string, @Body() body: SetGroupDto, @CurrentUser() user: Principal) {
+    await this.societies.setGroup(societyId, body.groupId ?? null, user.userId);
+  }
 }
 
 @ApiTags('societies')
@@ -84,7 +104,7 @@ export class SocietyController {
   }
 
   @Get('audit-log') @RequirePermission('audit.read')
-  auditLog(@Param('societyId') societyId: string, @Query() page: PageQuery) {
-    return this.societies.auditForSociety(societyId, page);
+  auditLog(@Param('societyId') societyId: string, @Query() query: AuditQuery) {
+    return this.societies.auditForSociety(societyId, query, query.kind);
   }
 }

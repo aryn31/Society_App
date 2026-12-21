@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
 import type { Tx } from '../database/index.js';
 
 export interface AuditEntry {
@@ -28,9 +29,17 @@ export class AuditService {
   }
 
   /** Row-level security limits the rows to the transaction's scope. */
-  list(tx: Tx, page: { limit: number; offset: number }, societyId?: string) {
+  list(tx: Tx, page: { limit: number; offset: number }, societyId?: string, kind?: 'admin' | 'other') {
     let query = tx.selectFrom('audit_log').selectAll().orderBy('id', 'desc');
     if (societyId) query = query.where('society_id', '=', societyId);
+    if (kind) {
+      // "Admin" means the actor is a society admin there, or the platform owner.
+      const byAdmin = sql<boolean>`(
+        EXISTS (SELECT 1 FROM membership m WHERE m.society_id = audit_log.society_id
+                  AND m.user_id = audit_log.actor_user_id AND m.role = 'society_admin' AND m.ended_at IS NULL)
+        OR EXISTS (SELECT 1 FROM app_user u WHERE u.id = audit_log.actor_user_id AND u.is_platform_owner))`;
+      query = query.where(kind === 'admin' ? byAdmin : sql<boolean>`NOT ${byAdmin}`);
+    }
     return query.limit(page.limit).offset(page.offset).execute();
   }
 }
