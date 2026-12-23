@@ -84,6 +84,12 @@ export interface Database {
     number: string;
     kind: VehicleKind;
   };
+  parking_slot: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    number: string;
+  };
   email_code: { email: string; code_hash: string; attempts: Generated<number>; expires_at: Date };
   join_request: {
     id: Generated<string>;

@@ -10,6 +10,8 @@ export interface Actor {
   userId: string;
   /** Society admin or committee. */
   manager: boolean;
+  /** A group manager looking in: sees what a manager sees, changes nothing. */
+  readOnly?: boolean;
 }
 
 const LIST = [
@@ -106,8 +108,8 @@ export class ComplaintsService {
         ...c,
         raised_by: names.get(c.created_by) ?? null,
         assignee: c.assigned_to ? names.get(c.assigned_to) ?? null : null,
-        can_manage: actor.manager,
-        can_work: actor.manager || isAssignee,
+        can_manage: actor.manager && !actor.readOnly,
+        can_work: !actor.readOnly && (actor.manager || isAssignee),
         is_owner: c.created_by === actor.userId,
         events: rows.map((e) => ({ ...e, actor: e.actor_user_id ? names.get(e.actor_user_id) ?? null : null })),
       };

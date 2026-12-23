@@ -22,6 +22,19 @@ export class MembershipsService {
     return rows.map((row) => row.role);
   }
 
+  /** True when the user manages the group this society belongs to. */
+  async isGroupViewer(societyId: string, userId: string): Promise<boolean> {
+    const row = await this.db.run({ userId }, (tx) =>
+      tx.selectFrom('society')
+        .innerJoin('group_manager', 'group_manager.group_id', 'society.group_id')
+        .select('society.id')
+        .where('society.id', '=', societyId)
+        .where('group_manager.user_id', '=', userId)
+        .executeTakeFirst(),
+    );
+    return !!row;
+  }
+
   async societyStatus(societyId: string) {
     const row = await this.db.run({ societyId }, (tx) =>
       tx.selectFrom('society').select('status').where('id', '=', societyId).executeTakeFirst(),

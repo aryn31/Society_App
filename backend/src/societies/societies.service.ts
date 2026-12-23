@@ -242,8 +242,16 @@ export class SocietiesService {
         .innerJoin('society_group', 'society_group.id', 'group_manager.group_id')
         .select(['society_group.id', 'society_group.name']).where('group_manager.user_id', '=', principal.userId)
         .orderBy('society_group.name').execute();
+      // The societies a group manager may look into (read-only).
+      const grouped = groups.length
+        ? await tx.selectFrom('society').select(['id', 'name', 'status', 'group_id'])
+          .where('group_id', 'in', groups.map((g) => g.id)).orderBy('name').execute()
+        : [];
       return {
-        groups,
+        groups: groups.map((g) => ({
+          ...g,
+          societies: grouped.filter((s) => s.group_id === g.id).map(({ id, name, status }) => ({ id, name, status })),
+        })),
         id: principal.userId,
         email: principal.email,
         name: principal.name,

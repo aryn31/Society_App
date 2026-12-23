@@ -15,7 +15,7 @@ export interface Me {
   name: string;
   platformOwner: boolean;
   societies: { id: string; name: string; status: string; roles: Role[] }[];
-  groups: { id: string; name: string }[];
+  groups: { id: string; name: string; societies: { id: string; name: string; status: string }[] }[];
 }
 
 export interface Society {
@@ -104,6 +104,7 @@ export interface Occupancy {
 export interface FlatDetail extends Omit<FlatRow, 'residents' | 'occupied'> {
   occupancies: Occupancy[];
   vehicles: { id: string; number: string; kind: keyof typeof VEHICLE_NAMES }[];
+  parking_slots: { id: string; number: string }[];
 }
 
 export interface JoinRequest {

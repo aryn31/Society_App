@@ -132,7 +132,7 @@ describe('groups of societies', () => {
     await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'nobody@x.test' }).expect(404);
     await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'res@community.test' }).expect(204);
     const me = await h.http.get('/v1/me').set(bearer(resident.accessToken)).expect(200);
-    expect(me.body.groups).toEqual([{ id, name: 'Managed' }]);
+    expect(me.body.groups).toEqual([{ id, name: 'Managed', societies: [{ id: s.id, name: 'community-one', status: expect.any(String) }] }]);
     const overview = await h.http.get(`/v1/me/groups/${id}`).set(bearer(resident.accessToken)).expect(200);
     expect(overview.body.societies[0]).toMatchObject({ name: 'community-one', flats: 1 });
     await h.http.get(`/v1/me/groups/${id}`).set(bearer(guard.accessToken)).expect(404);
@@ -141,5 +141,51 @@ describe('groups of societies', () => {
     await h.http.delete(`/v1/platform/groups/${id}/managers/${userId}`).set(bearer(ownerToken)).expect(204);
     await h.http.get(`/v1/me/groups/${id}`).set(bearer(resident.accessToken)).expect(404);
     await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
+  });
+
+  it('lets a group manager look into the societies of the group, read-only', async () => {
+    const elsewhere = await createSociety(h, ownerToken, 'community-elsewhere');
+    const manager = await addMember(h, elsewhere, 'gm@community.test', 'resident');
+    const { id } = (await h.http.post('/v1/platform/groups').set(bearer(ownerToken)).send({ name: 'Viewing' }).expect(201)).body;
+    const asManager = as(manager.accessToken);
+    // Before being made a manager: nothing.
+    await asManager.get('/flats').expect(403);
+    await asManager.get('').expect(403);
+
+    const raised = (await as(resident.accessToken).post('/complaints', { category: 'plumbing', title: 'Leak', description: 'Dripping tap in the kitchen' }).expect(201)).body.id;
+    await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: id }).expect(204);
+    await asManager.get('/flats').expect(403); // grouped, but not yet a manager
+    await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'gm@community.test' }).expect(204);
+
+    // Reads work.
+    await asManager.get('').expect(200).expect((r) => expect(r.body.name).toBe('community-one'));
+    await asManager.get('/flats').expect(200);
+    await asManager.get('/members').expect(200);
+    await asManager.get('/billing/summary?period=2099-01').expect(200);
+    await asManager.get('/dashboard').expect(200);
+    await asManager.get('/complaints').expect(200).expect((r) => expect(r.body.length ?? r.body.rows?.length).toBeGreaterThan(0));
+    await asManager.get(`/complaints/${raised}`).expect(200).expect((r) => {
+      expect(r.body.title).toBe('Leak');
+      expect(r.body.can_manage).toBe(false);
+      expect(r.body.can_work).toBe(false);
+    });
+    await asManager.get('/notices').expect(200);
+
+    // Nothing can be changed, and what is not on the list stays closed.
+    await asManager.post('/towers', { name: 'Z' }).expect(403);
+    await asManager.post('/complaints', { category: 'plumbing', title: 'Mine', description: 'Should not be allowed' }).expect(403);
+    await asManager.post(`/complaints/${raised}/comments`, { body: 'hello' }).expect(403);
+    await asManager.post('/notices', { kind: 'notice', title: 'T', body: 'B', audience: 'all' }).expect(403);
+    await asManager.get('/audit-log').expect(403);
+    await asManager.get('/billing/payment-account').expect(403);
+    await asManager.get('/join-code').expect(403);
+
+    // A society outside the group is closed to them.
+    const third = await createSociety(h, ownerToken, 'community-third');
+    await h.http.get(`/v1/societies/${third.id}/flats`).set(bearer(manager.accessToken)).expect(403);
+
+    // Removed from the group, the access ends.
+    await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
+    await asManager.get('/flats').expect(403);
   });
 });

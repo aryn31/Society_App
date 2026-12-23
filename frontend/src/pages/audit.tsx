@@ -25,6 +25,8 @@ const ACTIONS: Record<string, string> = {
   'occupancy.ended': 'Resident moved out',
   'vehicle.added': 'Vehicle added',
   'vehicle.removed': 'Vehicle removed',
+  'parking.added': 'Parking slot added',
+  'parking.removed': 'Parking slot removed',
   'join.approved': 'Join request approved',
   'join.rejected': 'Join request rejected',
   'booking.requested': 'Clubhouse requested',

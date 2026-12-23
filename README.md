@@ -29,7 +29,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Members can be filtered by role (including guards) and searched
 - Charges & settings has its own menu entry under Billing
 - Two audit logs: Admin log (society admins) and Other activity log (everyone else)
-- Platform owner can put societies into groups and name group managers, who sign in to a read-only overview of the group (status and head counts)
+- Platform owner can put societies into groups and name group managers, who sign in to an overview of the group and can open each of its societies read-only (people, property, billing, complaints, notices, blacklist; never the audit log, join code or payment account, and nothing can be changed)
 - Clubhouse decisions are emailed to the person who booked; the Directory flags blacklisted people and vehicles
 - Complaints: numbered (C-001), category, priority and assignment to staff, comments, internal notes, resolution note,
   close and rate, reopen, automatic close after 7 days
@@ -127,6 +127,22 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 21 December 2026 (group managers can look into societies)
+
+- A group manager can now open every society in their group from the group overview. It is read-only: the server allows only GET requests there, and only for people, property, billing, complaints, notices, clubhouse bookings, blacklist and the dashboard. The audit log, join code and payment account stay closed, and complaints show without any action buttons. Leaving the group, or the society leaving it, ends the access at once. `/me` now lists the societies of each group.
+
+### 21 December 2026 (parking slots)
+
+- Flats can now have parking slots (migration `009_parking.sql`). Admins add and remove them on the flat page under Parking; residents see their own flat's slots. A slot number is unique in the society and the API refuses one that already belongs to another flat. Linking a slot to a particular vehicle, and gate checks against slots, are still to come with milestone 6.
+
+### 21 December 2026 (activity lists)
+
+- Recent activity and similar lists now wrap long text inside their card instead of spilling out.
+
+### 21 December 2026 (sample data)
+
+- `npm run seed` now also adds sample complaints, notices, bookings, a blacklist entry, a part-paid subscription, a restricted society (Demo Residency) and a group with a manager. It can be run again safely; it only adds what is missing.
 
 ### 21 December 2026 (interface polish)
 

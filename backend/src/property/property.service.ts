@@ -1,10 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'kysely';
 import { InvitationsService, MembershipsService } from '../access/index.js';
 import { AuditService } from '../audit/index.js';
 import { UsersService, type Principal } from '../auth/index.js';
 import { DatabaseService, type Tx } from '../database/index.js';
-import type { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, ResidentDto, VehicleDto } from './property.dto.js';
+import type { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, ParkingSlotDto, ResidentDto, VehicleDto } from './property.dto.js';
 
 const flatValues = (input: FlatDetailsDto) => ({
   number: input.number,
@@ -217,6 +217,8 @@ export class PropertyService {
         .execute(),
       vehicles: await tx.selectFrom('vehicle').select(['id', 'number', 'kind'])
         .where('flat_id', '=', flatId).orderBy('number').execute(),
+      parking_slots: await tx.selectFrom('parking_slot').select(['id', 'number'])
+        .where('flat_id', '=', flatId).orderBy('number').execute(),
     };
   }
 
@@ -352,6 +354,34 @@ export class PropertyService {
 
   removeVehicle(societyId: string, flatId: string, vehicleId: string, actorUserId: string) {
     return this.in(societyId, (tx) => this.deleteVehicle(tx, societyId, flatId, vehicleId, actorUserId));
+  }
+
+  // --- parking slots ----------------------------------------------------------
+
+  addParkingSlot(societyId: string, flatId: string, input: ParkingSlotDto, actorUserId: string) {
+    return this.in(societyId, async (tx) => {
+      await this.flatRow(tx, flatId);
+      const taken = await tx.selectFrom('parking_slot')
+        .innerJoin('flat', 'flat.id', 'parking_slot.flat_id')
+        .innerJoin('tower', 'tower.id', 'flat.tower_id')
+        .select(['tower.name as tower', 'flat.number as flat'])
+        .where(sql<boolean>`lower(parking_slot.number) = lower(${input.number})`).executeTakeFirst();
+      if (taken) throw new ConflictException(`Slot ${input.number} already belongs to flat ${taken.tower}-${taken.flat}`);
+      const row = await tx.insertInto('parking_slot')
+        .values({ society_id: societyId, flat_id: flatId, number: input.number })
+        .returning('id').executeTakeFirstOrThrow();
+      await this.record(tx, societyId, actorUserId, 'parking.added', row.id, { name: input.number });
+      return row;
+    });
+  }
+
+  removeParkingSlot(societyId: string, flatId: string, slotId: string, actorUserId: string) {
+    return this.in(societyId, async (tx) => {
+      const gone = await tx.deleteFrom('parking_slot').where('id', '=', slotId).where('flat_id', '=', flatId)
+        .returning('number').executeTakeFirst();
+      if (!gone) throw new NotFoundException('Parking slot not found');
+      await this.record(tx, societyId, actorUserId, 'parking.removed', slotId, { name: gone.number });
+    });
   }
 
   // --- a resident's own flats -------------------------------------------------

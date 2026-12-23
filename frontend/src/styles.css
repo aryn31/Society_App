@@ -227,6 +227,10 @@ html { scroll-behavior: smooth; }
 .steps li.done svg { color: #1f6b3a; }
 .rules { white-space: pre-line; margin-top: 0; }
 .activity li { align-items: center; }
+.activity li > * { min-width: 0; overflow-wrap: anywhere; }
+.activity li > span:first-child { flex: 1 1 0; }
+.activity li > span:first-child > strong, .activity li > span:first-child > small { display: block; }
+.activity time { flex: 0 1 auto; white-space: normal; text-align: right; }
 td { white-space: nowrap; }
 .join-code { font: 800 2rem/1.2 ui-monospace, monospace; letter-spacing: .12em; margin: 0 0 .5rem; }
 .badge.occupied { background: #e3f4e9; color: #1f6b3a; }

@@ -14,21 +14,28 @@ const CAN_SEE_MEMBERS: Role[] = ['society_admin', 'treasurer', 'committee'];
 
 export function useSociety() {
   const { societyId } = useParams();
-  const membership = useSession().me?.societies.find((s) => s.id === societyId);
+  const me = useSession().me;
+  const own = me?.societies.find((s) => s.id === societyId);
+  // A manager of the society's group may look in, but not change anything.
+  const grouped = own ? undefined : me?.groups.flatMap((g) => g.societies).find((s) => s.id === societyId);
+  const viewer = !!grouped;
+  const membership = own ?? (grouped && { ...grouped, roles: [] as Role[] });
   const roles = membership?.roles ?? [];
   return {
     membership,
     roles,
+    viewer,
+    seesAllComplaints: viewer || roles.some((r) => r === 'society_admin' || r === 'committee'),
     base: `/societies/${societyId}`,
     path: `/society/${societyId}`,
     isAdmin: roles.includes('society_admin'),
-    seesMembers: roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
+    seesMembers: viewer || roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
     reviewsJoins: roles.some((r) => r === 'society_admin' || r === 'committee'),
-    seesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
+    seesBilling: viewer || roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
     managesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
     mayHaveFlat: roles.some((r) => r !== 'guard' && r !== 'staff'),
-    seesLookup: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
-    seesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    seesLookup: viewer || roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
+    seesBlacklist: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
     managesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesComplaints: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesBookings: roles.some((r) => r === 'society_admin' || r === 'committee'),
@@ -44,17 +51,18 @@ function StatusBanner({ status }: { status: string }) {
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist } = useSociety();
+  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, viewer } = useSociety();
   const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
-  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices'], [`${path}/notifications`, 'Notifications']);
+  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices']);
+  if (!viewer) links.push([`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (mayHaveFlat || seesLookup) links.push([`${path}/vehicles`, 'Vehicles']);
   if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/towers`, 'Towers'], [`${path}/members`, 'Members']);
   if (seesLookup) links.push([`${path}/directory`, 'Directory']);
   if (seesBilling) links.push([`${path}/billing`, 'Billing'], [`${path}/billing/setup`, 'Charges & settings']);
-  links.push([`${path}/clubhouse`, 'Clubhouse']);
+  if (!viewer) links.push([`${path}/clubhouse`, 'Clubhouse']);
   if (seesBlacklist) links.push([`${path}/blacklist`, 'Blacklist']);
   if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
   if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']);
@@ -66,6 +74,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
       later={['Maintenance', 'Staff & Vendors', 'Community']}
       badges={{ Notifications: unread.data?.unread ?? 0 }}
     >
+      {viewer && <div className="note">You are looking at this society as a group manager. It is read-only.</div>}
       <StatusBanner status={membership.status} />
       {membership.status === 'suspended' ? (
         <div className="card narrow">
@@ -78,7 +87,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
 }
 
 export function SocietyOverviewPage() {
-  const { base, path, roles, membership, isAdmin, seesMembers } = useSociety();
+  const { base, path, roles, membership, isAdmin, seesMembers, viewer } = useSociety();
   const [society, setSociety] = useState<Society | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
@@ -111,7 +120,7 @@ export function SocietyOverviewPage() {
               <dt>Address</dt><dd>{society.address}</dd>
               <dt>Registration</dt><dd>{society.registration_details ?? '—'}</dd>
               <dt>Added</dt><dd>{formatDate(society.created_at)}</dd>
-              <dt>Your role</dt><dd>{roles.map((r) => ROLE_NAMES[r]).join(', ')}</dd>
+              <dt>Your role</dt><dd>{viewer ? 'Group manager (view only)' : roles.map((r) => ROLE_NAMES[r]).join(', ')}</dd>
             </dl>
           </section>
           {(society.rules || society.emergency_contacts.length > 0) && (

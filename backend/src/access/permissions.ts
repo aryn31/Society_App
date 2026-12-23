@@ -27,3 +27,11 @@ export type Permission = keyof typeof PERMISSIONS;
 
 export const can = (roles: Role[], permission: Permission): boolean =>
   roles.some((role) => (PERMISSIONS[permission] as Role[]).includes(role));
+
+/** What a group manager may read inside the societies of their group. Never anything that changes data. */
+const GROUP_VIEW: Permission[] = [
+  'society.read', 'members.read', 'property.read', 'billing.read', 'lookup.read',
+  'blacklist.read', 'complaints.manage', 'notices.manage', 'bookings.manage', 'dashboard.read',
+];
+
+export const groupViewCan = (permission: Permission): boolean => GROUP_VIEW.includes(permission);

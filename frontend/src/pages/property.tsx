@@ -217,7 +217,7 @@ function Flat() {
           {f.living && <p><span className="chip">{LIVING_NAMES[f.living]}</span></p>}
           <p className="muted">{[f.type, f.area_sqft && `${f.area_sqft} sq ft`, f.floor !== null && `floor ${f.floor}`].filter(Boolean).join(' · ')}</p>
         </div>
-        {isAdmin && f.occupancies.length === 0 && f.vehicles.length === 0 && (
+        {isAdmin && f.occupancies.length === 0 && f.vehicles.length === 0 && f.parking_slots.length === 0 && (
           <ConfirmButton
             label="Delete flat"
             confirm="Confirm delete"
@@ -274,6 +274,9 @@ function Flat() {
         reload={flat.reload}
       />
 
+      <h2>Parking</h2>
+      <ParkingSlots flat={f} canEdit={isAdmin} url={`${base}/flats/${f.id}/parking-slots`} reload={flat.reload} />
+
       {past.length > 0 && (
         <>
           <h2>Moved out</h2>
@@ -315,6 +318,38 @@ function Vehicles({ flat, canEdit, url, reload }: { flat: FlatDetail; canEdit: b
               {Object.entries(VEHICLE_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
           </Field>
+        </Form>
+      )}
+    </div>
+  );
+}
+
+function ParkingSlots({ flat, canEdit, url, reload }: { flat: FlatDetail; canEdit: boolean; url: string; reload: () => void }) {
+  return (
+    <div className="card narrow">
+      {flat.parking_slots.length === 0 && <p className="muted">No parking slot.</p>}
+      <ul className="activity">
+        {flat.parking_slots.map((s) => (
+          <li key={s.id}>
+            <span><strong>{s.number}</strong></span>
+            {canEdit && (
+              <span>
+                <ConfirmButton label="Remove" confirm="Confirm removal" run={async () => { await api(`${url}/${s.id}`, 'DELETE'); reload(); }} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {canEdit && (
+        <Form
+          button="Add parking slot"
+          submit={async (d, form) => {
+            await api(url, 'POST', { number: d.number });
+            form.reset();
+            reload();
+          }}
+        >
+          <Field label="Slot number"><input name="number" required maxLength={20} placeholder="P-14" /></Field>
         </Form>
       )}
     </div>
@@ -379,6 +414,8 @@ function MyFlats() {
             {holder && <FlatBilling flatId={f.id} />}
             <h2>Vehicles</h2>
             <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={flats.reload} />
+            <h2>Parking</h2>
+            <ParkingSlots flat={f} canEdit={false} url="" reload={flats.reload} />
           </section>
         );
       })}

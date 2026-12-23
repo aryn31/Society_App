@@ -7,7 +7,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, type Principal } from '../auth/index.js';
 import { ImportService } from './import.service.js';
-import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, LookupQuery, MoveOutDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
+import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, LookupQuery, MoveOutDto, ParkingSlotDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
 import { PropertyService } from './property.service.js';
 
 const Id = (name: string) => Param(name, ParseUUIDPipe);
@@ -109,6 +109,16 @@ export class PropertyController {
   @Delete('flats/:flatId/vehicles/:vehicleId') @HttpCode(204) @RequirePermission('property.manage')
   async removeVehicle(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Id('vehicleId') vehicleId: string, @CurrentUser() user: Principal) {
     await this.property.removeVehicle(societyId, flatId, vehicleId, user.userId);
+  }
+
+  @Post('flats/:flatId/parking-slots') @RequirePermission('property.manage')
+  addParkingSlot(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Body() body: ParkingSlotDto, @CurrentUser() user: Principal) {
+    return this.property.addParkingSlot(societyId, flatId, body, user.userId);
+  }
+
+  @Delete('flats/:flatId/parking-slots/:slotId') @HttpCode(204) @RequirePermission('property.manage')
+  async removeParkingSlot(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Id('slotId') slotId: string, @CurrentUser() user: Principal) {
+    await this.property.removeParkingSlot(societyId, flatId, slotId, user.userId);
   }
 
   // --- the signed-in resident's own flats ------------------------------------

@@ -9,7 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { isUUID } from 'class-validator';
 import type { AuthedRequest } from '../auth/index.js';
 import { MembershipsService } from './memberships.service.js';
-import { can, type Permission } from './permissions.js';
+import { can, groupViewCan, type Permission } from './permissions.js';
 
 const PERMISSION = 'access:permission';
 export const RequirePermission = (permission: Permission) => SetMetadata(PERMISSION, permission);
@@ -37,13 +37,18 @@ export class SocietyGuard implements CanActivate {
     const denied = new ForbiddenException('You do not have access to this');
     if (!permission || typeof societyId !== 'string' || !isUUID(societyId)) throw denied;
     const roles = await this.memberships.rolesOf(societyId, request.principal.userId);
-    if (!can(roles, permission)) throw denied;
+    const reads = request.method === 'GET' || request.method === 'HEAD';
+    if (!can(roles, permission)) {
+      // A manager of the society's group may look, never change anything.
+      const looking = roles.length === 0 && reads && groupViewCan(permission)
+        && (await this.memberships.isGroupViewer(societyId, request.principal.userId));
+      if (!looking) throw denied;
+    }
     // A lapsed subscription limits the society, not the platform owner's tools.
     const status = await this.memberships.societyStatus(societyId);
     if (status === 'suspended') {
       throw new ForbiddenException('This society is suspended because its subscription was not renewed. Contact the platform owner.');
     }
-    const reads = request.method === 'GET' || request.method === 'HEAD';
     if (status === 'restricted' && !reads && !this.reflector.get<boolean | undefined>(ALLOW_RESTRICTED, context.getHandler())) {
       throw new ForbiddenException('This society\'s subscription has lapsed. Records are read-only until it is renewed.');
     }

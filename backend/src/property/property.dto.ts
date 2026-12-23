@@ -84,6 +84,12 @@ export class MoveOutDto {
   date?: string;
 }
 
+export class ParkingSlotDto {
+  @ApiProperty({ example: 'P-14' })
+  @Trim() @Matches(/^[A-Za-z0-9][A-Za-z0-9 /-]{0,19}$/, { message: 'number must be a parking slot number such as P-14' })
+  number: string;
+}
+
 export class VehicleDto {
   @ApiProperty()
   @Transform(({ value }) => (typeof value === 'string' ? value.replace(/[\s-]/g, '').toUpperCase() : value))

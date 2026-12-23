@@ -12,7 +12,10 @@ import { hashPassword, UsersService } from '../auth/index.js';
 import { base32Encode, decrypt, encrypt, totpAt } from '../common/crypto.js';
 import { CONFIG, type Config } from '../config.js';
 import { DatabaseService, type Role, type SocietyStatus } from '../database/index.js';
-import { PlansService } from '../plans/index.js';
+import { BlacklistService, BookingsService } from '../community/index.js';
+import { ComplaintsService, NoticesService } from '../operations/index.js';
+import { PlansService, SubscriptionsService } from '../plans/index.js';
+import { SocietiesService } from '../societies/index.js';
 import { ImportService, PropertyService } from '../property/index.js';
 
 // Shorter than the app allows for real users; acceptable for local sample data only.
@@ -90,6 +93,7 @@ try {
     else console.log('Sample accounts are already there.');
     await seedSocietyData();
     await seedBilling();
+    await seedOperations();
   }
 } finally {
   await app.close();
@@ -262,4 +266,118 @@ async function seedBilling() {
   await pay('A-201', 300000, 'cash');
   await pay('B-104', 270000, 'cheque', '000451');
   console.log('Added sample charges, bills and payments to Sample Heights.');
+}
+
+function dayOffset(days: number) {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Complaints, notices, bookings, a blacklist entry, subscription states and a group. Skips what is already there. */
+async function seedOperations() {
+  const owner = (await db.run({}, (tx) => users.findByEmail(tx, OWNER)))!;
+  const sample = (await db.run({ platform: true }, (tx) => tx.selectFrom('society').select(['id']).where('name', '=', 'Sample Heights').execute()))[0];
+  const demo = (await db.run({ platform: true }, (tx) => tx.selectFrom('society').select(['id', 'status']).where('name', '=', 'Demo Residency').execute()))[0];
+  const user = async (email: string) => (await db.run({}, (tx) => users.findByEmail(tx, email)))!;
+  if (!sample || !(await user('admin@sample.test'))) return;
+  const subscriptions = app.get(SubscriptionsService);
+  const societies = app.get(SocietiesService);
+
+  const none = async (table: 'complaint' | 'notice' | 'booking' | 'blacklist_entry' | 'subscription_payment') =>
+    !(await db.run({ platform: true, societyId: sample.id }, (tx) => tx.selectFrom(table).select('id').where('society_id', '=', sample.id).limit(1).execute())).length;
+  const [admin, ravi, farah, joseph, imran] = await Promise.all(
+    ['admin@sample.test', 'resident@sample.test', 'resident2@sample.test', 'resident3@sample.test', 'staff@sample.test'].map(user),
+  );
+  {
+    if (await none('complaint')) {
+    const complaints = app.get(ComplaintsService);
+    const manager = { userId: admin!.id, manager: true };
+    const worker = { userId: imran!.id, manager: false };
+    const raise = async (by: string, category: never, title: string, description: string) =>
+      (await complaints.create(sample.id, by, { category, title, description })).id;
+
+    const tap = await raise(ravi!.id, 'plumbing' as never, 'Kitchen tap is leaking', 'The tap in the kitchen drips all day. Water collects under the sink.');
+    const lift = await raise(farah!.id, 'lift' as never, 'Lift in Tower A stops between floors', 'It happened twice this week, once with children inside.');
+    const noise = await raise(joseph!.id, 'noise' as never, 'Loud music after 11 pm', 'The flat above plays music late on weekends.');
+    const garbage = await raise(ravi!.id, 'cleaning' as never, 'Garbage not collected from the B wing', 'Bins have overflowed for three days.');
+    await raise(farah!.id, 'parking' as never, 'Visitor parked in my slot', 'A car has been in slot 14 since Monday.');
+
+    await complaints.triage(sample.id, tap, manager, { priority: 'high', assigneeUserId: imran!.id });
+    await complaints.comment(sample.id, tap, manager, 'Check the washer first, then the pipe joint.', true);
+    await complaints.setStatus(sample.id, tap, worker, { status: 'in_progress' });
+    await complaints.triage(sample.id, lift, manager, { priority: 'high' });
+    await complaints.comment(sample.id, lift, manager, 'The lift company has been called; they come tomorrow.', false);
+    await complaints.triage(sample.id, noise, manager, { priority: 'low', assigneeUserId: imran!.id });
+    await complaints.setStatus(sample.id, noise, worker, { status: 'resolved', note: 'Spoke to the residents; they agreed to keep it down after 10 pm.' });
+    await complaints.triage(sample.id, garbage, manager, { priority: 'medium', assigneeUserId: imran!.id });
+    await complaints.setStatus(sample.id, garbage, worker, { status: 'resolved', note: 'Extra pickup arranged and the bins were emptied.' });
+    await complaints.close(sample.id, garbage, ravi!.id, 5);
+    }
+
+    if (await none('notice')) {
+    const notices = app.get(NoticesService);
+    const [towerA] = (await app.get(PropertyService).listTowers(sample.id)).filter((t) => t.name === 'A');
+    await notices.create(sample.id, admin!.id, {
+      kind: 'notice', title: 'Annual general meeting', audience: 'all',
+      body: 'The AGM is on the last Sunday of the month at 10 am in the clubhouse. The agenda is on the notice board.',
+    });
+    await notices.create(sample.id, admin!.id, {
+      kind: 'water', title: 'No water in Tower A on Saturday', audience: 'tower', targets: [towerA!.id],
+      body: 'The overhead tank is being cleaned. Supply stops at 9 am and returns by 2 pm.',
+    });
+    await notices.create(sample.id, admin!.id, {
+      kind: 'power', title: 'Power cut on Sunday morning', audience: 'all',
+      body: 'The electricity board will work on the line from 8 to 11 am. The generator will run for the lifts.',
+    });
+    await notices.create(sample.id, admin!.id, {
+      kind: 'circular', title: 'Staff duty roster for next month', audience: 'role', targets: ['staff', 'guard'],
+      body: 'The new roster is with the security desk. Please check your shifts.',
+    });
+    }
+
+    if (await none('booking')) {
+    const bookings = app.get(BookingsService);
+    const party = await bookings.create(sample.id, ravi!.id, { title: 'Birthday party', date: dayOffset(7), start: '18:00', end: '21:00', guests: 40 });
+    await bookings.decide(sample.id, party.id, 'approved', admin!.id);
+    await bookings.create(sample.id, farah!.id, { title: 'Housewarming', date: dayOffset(14), start: '11:00', end: '14:00', guests: 25 });
+    await bookings.create(sample.id, joseph!.id, { title: 'Book club evening', date: dayOffset(3), start: '19:00', end: '21:00' });
+    }
+
+    if (await none('blacklist_entry')) await app.get(BlacklistService).add(sample.id, {
+      kind: 'visitor', name: 'Rakesh Verma', phone: '98200 11122', vehicleNumber: 'MH14XY9087',
+      reason: 'Argued with the guards and entered without being announced.',
+    }, admin!.id);
+
+    // Part of the standard plan has been paid, so the platform dashboard shows money due.
+    if (await none('subscription_payment')) {
+      await subscriptions.recordPayment(sample.id, { amountPaise: 200000, reference: 'NEFT-5521', note: 'First instalment' }, owner.id);
+    }
+    console.log('Sample complaints, notices, bookings, blacklist and subscription payment are in place for Sample Heights.');
+  }
+
+  // Demo Residency: an active society whose subscription ended 20 days ago, to show the read-only state.
+  if (demo && demo.status === 'setup') {
+    const [basic] = (await app.get(PlansService).list()).filter((p) => p.name === 'Basic');
+    if (basic) {
+      await db.run({ platform: true }, async (tx) => {
+        await app.get(PlansService).subscribe(tx, demo.id, basic.id, dayOffset(-50), owner.id);
+        await tx.updateTable('society').set({ status: 'active' }).where('id', '=', demo.id).execute();
+        await subscriptions.refreshStatus(tx, demo.id, owner.id);
+      });
+      console.log('Demo Residency now has a lapsed subscription (restricted).');
+    }
+  }
+
+  // A group manager who sees both societies together.
+  const groups = await societies.listGroups();
+  if (!groups.some((g) => g.name === 'Sample Group')) {
+    const group = await societies.createGroup('Sample Group', owner.id);
+    await societies.setGroup(sample.id, group.id, owner.id);
+    if (demo) await societies.setGroup(demo.id, group.id, owner.id);
+    if (!(await db.run({}, (tx) => users.findByEmail(tx, 'manager@group.test')))) {
+      const passwordHash = await hashPassword(PASSWORD);
+      await db.run({}, (tx) => users.create(tx, { email: 'manager@group.test', name: 'Gita Menon', passwordHash }));
+    }
+    await societies.addGroupManager(group.id, 'manager@group.test', owner.id);
+    console.log('Added Sample Group with manager manager@group.test.');
+  }
 }

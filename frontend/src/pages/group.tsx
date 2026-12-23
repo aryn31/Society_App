@@ -1,11 +1,11 @@
 import { Building2, DoorClosed, Users } from 'lucide-react';
-import { Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { useSession } from '../session';
 import type { GroupOverview } from '../types';
 import { Badge, ErrorNote, Stat, Table, useLoad } from '../ui';
 import { Layout } from './layout';
 
-/** For people who manage a group of societies: status and head counts only. */
+/** For people who manage a group of societies: an overview, and each society to look into (read-only). */
 export function GroupPage() {
   const { groupId } = useParams();
   const { me } = useSession();
@@ -29,7 +29,7 @@ export function GroupPage() {
         list={{ rows: overview.data ? societies : undefined, more: false, offset: 0, setOffset: () => {}, error: null, reload: overview.reload }}
         empty="No societies are in this group yet."
         columns={[
-          ['Society', (s) => <span><strong>{s.name}</strong><small>{s.address}</small></span>],
+          ['Society', (s) => <span><strong><Link to={`/society/${s.id}`}>{s.name}</Link></strong><small>{s.address}</small></span>],
           ['Status', (s) => <Badge value={s.status} />],
           ['Towers', (s) => s.towers],
           ['Flats', (s) => s.flats],

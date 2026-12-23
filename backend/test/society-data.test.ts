@@ -144,6 +144,22 @@ describe('residents', () => {
   });
 });
 
+describe('parking slots', () => {
+  it('belong to one flat, are unique in the society and are shown on the flat', async () => {
+    const other = await flatByName('B-201');
+    const slot = await post(`/flats/${flatId}/parking-slots`, { number: ' p-14 ' }).expect(201);
+    await post(`/flats/${flatId}/parking-slots`, { number: 'P-14' }).expect(409);
+    await post(`/flats/${other}/parking-slots`, { number: 'P-14' }).expect(409);
+    await post(`/flats/${other}/parking-slots`, { number: 'bad slot!' }).expect(400);
+    await post(`/flats/${randomUUID()}/parking-slots`, { number: 'P-15' }).expect(404);
+
+    expect((await get(`/flats/${flatId}`).expect(200)).body.parking_slots).toEqual([{ id: slot.body.id, number: 'p-14' }]);
+    await h.http.delete(`${base}/flats/${other}/parking-slots/${slot.body.id}`).set(bearer(s.accessToken)).expect(404);
+    await h.http.delete(`${base}/flats/${flatId}/parking-slots/${slot.body.id}`).set(bearer(s.accessToken)).expect(204);
+    expect((await get(`/flats/${flatId}`).expect(200)).body.parking_slots).toEqual([]);
+  });
+});
+
 describe('self-registration', () => {
   const email = 'walkin@data.test';
   let joinCode: string;
