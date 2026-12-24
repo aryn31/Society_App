@@ -1,6 +1,6 @@
 import {
   Building2, CreditCard, FileClock, Home, LifeBuoy, LogOut, Megaphone, MessageSquareWarning,
-  DoorOpen, CalendarDays, Vote, FileText, Store, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
+  DoorOpen, CalendarDays, Vote, FileText, Store, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { useSession } from '../session';
 import { Brand, Person } from '../ui';
 
 const ICONS: Record<string, LucideIcon> = {
-  'My flat': DoorOpen, Gate: DoorOpen, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, Marketplace: Store, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
+  'My flat': DoorOpen, Gate: DoorOpen, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, Marketplace: Store, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
   Property: Building2, Billing: Receipt, Complaints: MessageSquareWarning, Maintenance: Wrench,
   'Staff & Vendors': HardHat, Accounts: Wallet, Community: Megaphone, Dashboard: LayoutDashboard, Plans: CreditCard,
   Notices: Megaphone, Notifications: Bell, Vehicles: Car, Towers: Landmark, Clubhouse: PartyPopper, Bookings: PartyPopper, Blacklist: Ban, 'Directory': Search, Groups: Network,

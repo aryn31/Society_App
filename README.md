@@ -32,6 +32,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Documents: the admin or committee adds links (https only) to rules, minutes, forms and other papers, optionally for the committee only, and archives old ones; everyone else sees the live public ones
 - Marketplace: residents post items for sale, rent, free, wanted or services (30 days, then they drop off), mark them done, and the admin or committee can remove one with a reason the poster is told
 - Support: a society admin raises a request to the platform team (it works even when the subscription has lapsed), both sides reply in a thread and either can close it; the admin is notified of replies; the platform owner sees every society's requests under Support
+- Emergency contacts: a page in every member's menu (group managers can read it) with numbers grouped as security, ambulance, fire brigade, police, hospital and doctors, maintenance, society management, utilities and other; tap to call; the admin or committee adds, edits and removes them, or adds police 100, fire 101, ambulance 108 and 112 in one click
 - Lost and found: anyone in the society, guards and staff too, reports something lost or found (what, where, when, phone); found items notify the guards; the reporter marks it returned, and the admin or committee can remove a report with a reason the poster is told
 - Booking: residents request a date and time for the clubhouse or any other facility (party hall, tennis court, guest room and so on) the admin or committee has set up with opening hours and a longest booking; the admin or committee approves, and approved slots cannot overlap within the same facility
 - Blacklist of residents, visitors, vendors and others, visible to guards, managed by the admin and committee
@@ -39,7 +40,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Property shows owner-occupied or rented (tenant) and can be filtered by it
 - Members can be filtered by role (including guards) and searched
 - Charges & settings has its own menu entry under Billing
-- Two audit logs: Admin log (society admins) and Other activity log (everyone else)
+- Two audit logs: Admin log (society admins) and Other activity log (everyone else). Both can be filtered by words in the details, action, kind of record, person and a date range, and the platform owner's log by society too; the choices only list what actually appears in the log
 - Platform owner can put societies into groups and name group managers, who sign in to an overview of the group and can open each of its societies read-only (people, property, billing, complaints, notices, blacklist; never the audit log, join code or payment account, and nothing can be changed)
 - Clubhouse decisions are emailed to the person who booked; the Directory flags blacklisted people and vehicles
 - Complaints: numbered (C-001), category, priority and assignment to staff, comments, internal notes, resolution note,
@@ -135,6 +136,14 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (log filters)
+
+- Filters on the audit logs: search, action, kind of record, person, from and to dates, and society (platform log). Done on the server (`audit-log` query options and `audit-log/filters` for the drop-down choices), combined with the Admin and Other tabs. Actions without a written name now show readable text such as "Event created". Not built: exporting the filtered log.
+
+### 24 December 2026 (emergency contacts)
+
+- Emergency contacts moved out of Settings into their own section: migration `018_emergency_contacts.sql` (copies each society's old list), backend in `backend/src/contacts`, page Emergency contacts. The overview shows the first six. The old profile field is still accepted by the API but the app no longer uses it. Contacts are not shown to a guard at the gate screen yet because that screen is not built.
 
 ### 24 December 2026 (lost and found)
 

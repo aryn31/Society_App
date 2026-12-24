@@ -56,8 +56,13 @@ export class PlatformController {
   }
 
   @Get('audit-log')
-  auditLog(@Query() page: PageQuery) {
-    return this.societies.auditForPlatform(page);
+  auditLog(@Query() query: AuditQuery) {
+    return this.societies.auditForPlatform(query, query);
+  }
+
+  @Get('audit-log/filters')
+  auditFilters() {
+    return this.societies.auditFilters({ platform: true });
   }
 
   @Get('groups')
@@ -120,6 +125,11 @@ export class SocietyController {
 
   @Get('audit-log') @RequirePermission('audit.read')
   auditLog(@Param('societyId') societyId: string, @Query() query: AuditQuery) {
-    return this.societies.auditForSociety(societyId, query, query.kind);
+    return this.societies.auditForSociety(societyId, query, query.kind, query);
+  }
+
+  @Get('audit-log/filters') @RequirePermission('audit.read')
+  auditFilters(@Param('societyId') societyId: string, @Query() query: AuditQuery) {
+    return this.societies.auditFilters({ societyId }, query.kind);
   }
 }

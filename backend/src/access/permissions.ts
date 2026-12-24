@@ -36,6 +36,7 @@ const PERMISSIONS = {
   'documents.manage': ['society_admin', 'committee'],
   'listings.moderate': ['society_admin', 'committee'],
   'support.raise': ['society_admin'],
+  'contacts.manage': ['society_admin', 'committee'],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

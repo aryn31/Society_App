@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AuditEntry } from '../types';
-import { formatDateTime, Table, usePaged } from '../ui';
+import { formatDateTime, Select, Table, useLoad, usePaged } from '../ui';
 
 const ACTIONS: Record<string, string> = {
   'society.created': 'Society added',
@@ -42,7 +42,13 @@ const ACTIONS: Record<string, string> = {
   'society.group_changed': 'Society group changed',
 };
 
-export const actionName = (action: string) => ACTIONS[action] ?? action;
+const sentence = (text: string) => {
+  const spaced = text.replace(/[._]/g, ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+};
+
+/** Known actions have a written name; the rest are made readable, such as "Event created". */
+export const actionName = (action: string) => ACTIONS[action] ?? sentence(action);
 
 const describe = (detail: AuditEntry['detail']) =>
   [detail.name, detail.email, typeof detail.role === 'string' && detail.role.replace('_', ' '),
@@ -66,23 +72,64 @@ export function AuditTabs({ path }: { path: string }) {
           ? 'Everything done by society administrators.'
           : 'What residents, guards, staff, committee members and the treasurer did.'}
       </p>
-      <AuditTable key={kind} path={`${path}?kind=${kind}`} />
+      <AuditTable key={kind} path={path} kind={kind} />
     </>
   );
 }
 
-export function AuditTable({ path }: { path: string }) {
-  const list = usePaged<AuditEntry>(path);
+interface FilterOptions {
+  actions: string[]; entityTypes: string[]; actors: { id: string; name: string }[]; societies: { id: string; name: string }[];
+}
+const EMPTY = { action: '', entityType: '', actorId: '', societyId: '', from: '', to: '', search: '' };
+
+/** The log with a filter bar. `path` is the audit-log endpoint; its `/filters` sibling lists what can be chosen. */
+export function AuditTable({ path, kind }: { path: string; kind?: 'admin' | 'other' }) {
+  const [f, setF] = useState(EMPTY);
+  const [typed, setTyped] = useState('');
+  const options = useLoad<FilterOptions>(`${path}/filters${kind ? `?kind=${kind}` : ''}`);
+  const query = new URLSearchParams({ ...(kind && { kind }), ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }).toString();
+  const list = usePaged<AuditEntry>(`${path}${query ? `?${query}` : ''}`);
+  const set = (patch: Partial<typeof EMPTY>) => { setF({ ...f, ...patch }); list.setOffset(0); };
+  const active = Object.values(f).some(Boolean);
+  const o = options.data;
   return (
-    <Table
-      list={list}
-      empty="Nothing recorded yet."
-      columns={[
-        ['When', (e) => formatDateTime(e.created_at)],
-        ['Who', (e) => e.actor_name ?? '—'],
-        ['Action', (e) => <span className="chip">{actionName(e.action)}</span>],
-        ['Details', (e) => describe(e.detail)],
-      ]}
-    />
+    <>
+      <div className="filters" role="search" aria-label="Filter the log">
+        <input type="search" aria-label="Search the details" placeholder="Search" style={{ maxWidth: '11rem' }} value={typed}
+          onChange={(e) => setTyped(e.target.value)} onBlur={() => typed !== f.search && set({ search: typed })}
+          onKeyDown={(e) => e.key === 'Enter' && set({ search: typed })} />
+        {!!o?.societies.length && (
+          <Select aria-label="Society" value={f.societyId} onChange={(e) => set({ societyId: e.target.value })}>
+            <option value="">All societies</option>
+            {o.societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        )}
+        <Select aria-label="Action" value={f.action} onChange={(e) => set({ action: e.target.value })}>
+          <option value="">All actions</option>
+          {o?.actions.map((a) => ({ a, label: actionName(a) })).sort((x, y) => x.label.localeCompare(y.label)).map(({ a, label }) => <option key={a} value={a}>{label}</option>)}
+        </Select>
+        <Select aria-label="Kind of record" value={f.entityType} onChange={(e) => set({ entityType: e.target.value })}>
+          <option value="">All records</option>
+          {o?.entityTypes.map((t) => ({ t, label: sentence(t) })).sort((x, y) => x.label.localeCompare(y.label)).map(({ t, label }) => <option key={t} value={t}>{label}</option>)}
+        </Select>
+        <Select aria-label="Person" value={f.actorId} onChange={(e) => set({ actorId: e.target.value })}>
+          <option value="">Everyone</option>
+          {o?.actors.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </Select>
+        <label>From <input type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} /></label>
+        <label>To <input type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} /></label>
+        {active && <button type="button" onClick={() => { setF(EMPTY); setTyped(''); list.setOffset(0); }}>Clear filters</button>}
+      </div>
+      <Table
+        list={list}
+        empty={active ? 'Nothing matches these filters.' : 'Nothing recorded yet.'}
+        columns={[
+          ['When', (e) => formatDateTime(e.created_at)],
+          ['Who', (e) => e.actor_name ?? '—'],
+          ['Action', (e) => <span className="chip">{actionName(e.action)}</span>],
+          ['Details', (e) => describe(e.detail)],
+        ]}
+      />
+    </>
   );
 }

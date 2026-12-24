@@ -33,9 +33,9 @@ export class UpdateSocietyDto {
   @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(20_000)
   rules?: string;
 
-  @ApiProperty({ type: [EmergencyContactDto] })
-  @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => EmergencyContactDto)
-  emergencyContacts: EmergencyContactDto[];
+  @ApiPropertyOptional({ type: [EmergencyContactDto], description: 'Old field. Use the emergency contacts section instead.' })
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => EmergencyContactDto)
+  emergencyContacts?: EmergencyContactDto[];
 }
 
 export class CreateSocietyDto {
@@ -73,6 +73,27 @@ export class AuditQuery extends PageQuery {
   @ApiPropertyOptional({ description: 'admin: actions by society admins. other: everyone else.' })
   @IsOptional() @IsIn(['admin', 'other'])
   kind?: 'admin' | 'other';
+
+  @ApiPropertyOptional({ description: 'Only this action, such as flat.created' }) @IsOptional() @IsString() @MaxLength(80)
+  action?: string;
+
+  @ApiPropertyOptional({ description: 'Only this kind of record, such as flat or booking' }) @IsOptional() @IsString() @MaxLength(80)
+  entityType?: string;
+
+  @ApiPropertyOptional({ description: 'Only what this person did' }) @IsOptional() @IsUUID()
+  actorId?: string;
+
+  @ApiPropertyOptional({ description: 'Platform log only: one society' }) @IsOptional() @IsUUID()
+  societyId?: string;
+
+  @ApiPropertyOptional({ description: 'YYYY-MM-DD, inclusive' }) @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'from must be YYYY-MM-DD' })
+  from?: string;
+
+  @ApiPropertyOptional({ description: 'YYYY-MM-DD, inclusive' }) @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'to must be YYYY-MM-DD' })
+  to?: string;
+
+  @ApiPropertyOptional({ description: 'Words to look for in the details' }) @IsOptional() @Trim() @IsString() @MaxLength(80)
+  search?: string;
 }
 
 export class GroupManagerDto {

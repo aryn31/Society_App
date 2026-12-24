@@ -1,6 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { sql } from 'kysely';
-import type { Tx } from '../database/index.js';
+import { sql, type SelectQueryBuilder } from 'kysely';
+import type { Database, Tx } from '../database/index.js';
+
+export interface AuditFilter {
+  action?: string;
+  entityType?: string;
+  actorId?: string;
+  societyId?: string;
+  /** Inclusive dates, YYYY-MM-DD. */
+  from?: string;
+  to?: string;
+  search?: string;
+}
 
 export interface AuditEntry {
   societyId: string | null;
@@ -29,17 +40,45 @@ export class AuditService {
   }
 
   /** Row-level security limits the rows to the transaction's scope. */
-  list(tx: Tx, page: { limit: number; offset: number }, societyId?: string, kind?: 'admin' | 'other') {
+  list(tx: Tx, page: { limit: number; offset: number }, societyId?: string, kind?: 'admin' | 'other', filter: AuditFilter = {}) {
     let query = tx.selectFrom('audit_log').selectAll().orderBy('id', 'desc');
     if (societyId) query = query.where('society_id', '=', societyId);
+    query = this.filtered(query, kind, filter);
+    return query.limit(page.limit).offset(page.offset).execute();
+  }
+
+  /** What the filter drop-downs offer: only values that actually appear in this log. */
+  async options(tx: Tx, societyId?: string, kind?: 'admin' | 'other') {
+    const base = () => this.filtered(tx.selectFrom('audit_log').$if(!!societyId, (q) => q.where('society_id', '=', societyId!)), kind, {});
+    const actions = await base().select('action').distinct().orderBy('action').execute();
+    const entityTypes = await base().select('entity_type').distinct().orderBy('entity_type').execute();
+    const actorRows = await base().select('actor_user_id').distinct().execute();
+    return {
+      actions: actions.map((r) => r.action),
+      entityTypes: entityTypes.map((r) => r.entity_type),
+      actorIds: actorRows.flatMap((r) => r.actor_user_id ?? []),
+    };
+  }
+
+  private filtered<Q extends SelectQueryBuilder<Database, 'audit_log', object>>(query: Q, kind: 'admin' | 'other' | undefined, f: AuditFilter): Q {
+    if (f.societyId) query = query.where('society_id', '=', f.societyId) as Q;
+    if (f.action) query = query.where('action', '=', f.action) as Q;
+    if (f.entityType) query = query.where('entity_type', '=', f.entityType) as Q;
+    if (f.actorId) query = query.where('actor_user_id', '=', f.actorId) as Q;
+    if (f.from) query = query.where('created_at', '>=', sql<Date>`${f.from}::date`) as Q;
+    if (f.to) query = query.where('created_at', '<', sql<Date>`(${f.to}::date + 1)`) as Q;
+    if (f.search) {
+      const like = `%${f.search.replace(/[\\%_]/g, '\\$&')}%`;
+      query = query.where(sql<boolean>`(audit_log.detail::text ILIKE ${like} OR audit_log.action ILIKE ${like})`) as Q;
+    }
     if (kind) {
       // "Admin" means the actor is a society admin there, or the platform owner.
       const byAdmin = sql<boolean>`(
         EXISTS (SELECT 1 FROM membership m WHERE m.society_id = audit_log.society_id
                   AND m.user_id = audit_log.actor_user_id AND m.role = 'society_admin' AND m.ended_at IS NULL)
         OR EXISTS (SELECT 1 FROM app_user u WHERE u.id = audit_log.actor_user_id AND u.is_platform_owner))`;
-      query = query.where(kind === 'admin' ? byAdmin : sql<boolean>`NOT ${byAdmin}`);
+      query = query.where(kind === 'admin' ? byAdmin : sql<boolean>`NOT ${byAdmin}`) as Q;
     }
-    return query.limit(page.limit).offset(page.offset).execute();
+    return query;
   }
 }

@@ -375,3 +375,9 @@ export interface LostFoundItem {
   contact_phone: string | null; status: 'open' | 'resolved'; resolved_note: string | null; created_at: string;
   reported_by_name: string; is_mine: boolean;
 }
+
+export const CONTACT_CATEGORIES = {
+  security: 'Security', ambulance: 'Ambulance', fire: 'Fire brigade', police: 'Police', medical: 'Hospital and doctors',
+  maintenance: 'Maintenance', management: 'Society management', utilities: 'Electricity, water and gas', other: 'Other',
+} as const;
+export interface EmergencyContact { id: string; category: keyof typeof CONTACT_CATEGORIES; name: string; phone: string; note: string | null }

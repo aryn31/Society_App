@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
-import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society } from '../types';
+import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society, type EmergencyContact } from '../types';
 import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTabs } from './audit';
 import { Layout } from './layout';
@@ -67,7 +67,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
-  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices']);
+  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices'], [`${path}/emergency-contacts`, 'Emergency contacts']);
   if (!viewer) links.push([`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (mayHaveFlat) links.push([`${path}/my-visitors`, 'My visitors']);
@@ -110,6 +110,7 @@ export function SocietyOverviewPage() {
   const { base, path, roles, membership, isAdmin, seesMembers, viewer } = useSociety();
   const [society, setSociety] = useState<Society | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const contacts = useLoad<EmergencyContact[]>(membership ? `${base}/emergency-contacts` : '');
   useEffect(() => {
     if (!membership) return;
     let current = true;
@@ -143,15 +144,16 @@ export function SocietyOverviewPage() {
               <dt>Your role</dt><dd>{viewer ? 'Group manager (view only)' : roles.map((r) => ROLE_NAMES[r]).join(', ')}</dd>
             </dl>
           </section>
-          {(society.rules || society.emergency_contacts.length > 0) && (
+          {(society.rules || (contacts.data?.length ?? 0) > 0) && (
             <section className="card">
               <h2>Rules and emergency contacts</h2>
               {society.rules && <p className="rules">{society.rules}</p>}
               <ul className="activity">
-                {society.emergency_contacts.map((c, i) => (
-                  <li key={i}><strong>{c.name}</strong><a href={`tel:${c.phone}`}>{c.phone}</a></li>
+                {contacts.data?.slice(0, 6).map((c) => (
+                  <li key={c.id}><strong>{c.name}</strong><a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`}>{c.phone}</a></li>
                 ))}
               </ul>
+              {(contacts.data?.length ?? 0) > 6 && <Link to={`${path}/emergency-contacts`}>All emergency contacts</Link>}
             </section>
           )}
           {isAdmin && <Activity key={base} base={base} />}

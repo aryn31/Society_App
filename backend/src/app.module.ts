@@ -5,6 +5,7 @@ import { AuthModule } from './auth/index.js';
 import { BoardModule } from './board/index.js';
 import { BillingModule } from './billing/index.js';
 import { CommunityModule } from './community/index.js';
+import { ContactsModule } from './contacts/index.js';
 import { DatabaseModule } from './database/index.js';
 import { HealthController } from './health.controller.js';
 import { JoiningModule } from './joining/index.js';
@@ -20,7 +21,7 @@ import { UpkeepModule } from './upkeep/index.js';
 import { SocietiesModule } from './societies/index.js';
 
 @Module({
-  imports: [DatabaseModule, MailModule, AuditModule, AuthModule, AccessModule, PlansModule, PropertyModule, SocietiesModule, JoiningModule, BillingModule, CommunityModule, NotificationsModule, OperationsModule, UpkeepModule, GateModule, EngageModule, BoardModule, SupportModule],
+  imports: [DatabaseModule, MailModule, AuditModule, AuthModule, AccessModule, PlansModule, PropertyModule, SocietiesModule, JoiningModule, BillingModule, CommunityModule, NotificationsModule, OperationsModule, UpkeepModule, GateModule, EngageModule, BoardModule, SupportModule, ContactsModule],
   controllers: [HealthController],
 })
 export class AppModule {}

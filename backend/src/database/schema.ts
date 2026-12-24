@@ -41,6 +41,7 @@ export interface EmergencyContact {
   phone: string;
 }
 
+export type ContactCategory = 'security' | 'ambulance' | 'fire' | 'police' | 'medical' | 'maintenance' | 'management' | 'utilities' | 'other';
 export type VisitorKind = 'guest' | 'delivery' | 'cab' | 'service' | 'other';
 export type VisitorStatus = 'expected' | 'waiting' | 'approved' | 'denied' | 'inside' | 'left' | 'cancelled';
 
@@ -511,6 +512,16 @@ export interface Database {
     removed_reason: ColumnType<string | null, never, string>;
     created_at: CreatedAt;
     resolved_at: ColumnType<Date | null, never, Date>;
+  };
+  emergency_contact: {
+    id: Generated<string>;
+    society_id: string;
+    category: ContactCategory;
+    name: string;
+    phone: string;
+    note: string | null;
+    position: Generated<number>;
+    created_at: CreatedAt;
   };
   notice_target: { society_id: string; notice_id: string; value: string };
   visitor: {

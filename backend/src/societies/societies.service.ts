@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'kysely';
 import { InvitationsService, MembershipsService } from '../access/index.js';
-import { AuditService } from '../audit/index.js';
+import { AuditService, type AuditFilter } from '../audit/index.js';
 import { UsersService, type Principal } from '../auth/index.js';
 import { DatabaseService, type Tx } from '../database/index.js';
 import { PlansService, SubscriptionsService } from '../plans/index.js';
@@ -79,7 +79,7 @@ export class SocietiesService {
           address: input.address,
           registration_details: input.registrationDetails || null,
           rules: input.rules || null,
-          emergency_contacts: JSON.stringify(input.emergencyContacts),
+          ...(input.emergencyContacts && { emergency_contacts: JSON.stringify(input.emergencyContacts) }),
         })
         .where('id', '=', societyId)
         .execute();
@@ -110,7 +110,8 @@ export class SocietiesService {
       const counts = await this.property.counts(tx);
       return {
         adminJoined: (await this.memberships.count(tx, societyId, 'society_admin')) > 0,
-        profileCompleted: Boolean(society.rules) || society.emergency_contacts.length > 0,
+        profileCompleted: Boolean(society.rules) || society.emergency_contacts.length > 0
+          || Boolean(await tx.selectFrom('emergency_contact').select('id').limit(1).executeTakeFirst()),
         flatsAdded: counts.flats > 0,
         residentsAdded: counts.residents > 0,
       };
@@ -264,16 +265,30 @@ export class SocietiesService {
     });
   }
 
-  auditForSociety(societyId: string, page: { limit: number; offset: number }, kind?: 'admin' | 'other') {
-    return this.db.run({ societyId }, (tx) => this.auditWithNames(tx, page, societyId, kind));
+  auditForSociety(societyId: string, page: { limit: number; offset: number }, kind?: 'admin' | 'other', filter: AuditFilter = {}) {
+    return this.db.run({ societyId }, (tx) => this.auditWithNames(tx, page, societyId, kind, { ...filter, societyId: undefined }));
   }
 
-  auditForPlatform(page: { limit: number; offset: number }) {
-    return this.db.run({ platform: true }, (tx) => this.auditWithNames(tx, page));
+  auditForPlatform(page: { limit: number; offset: number }, filter: AuditFilter = {}) {
+    return this.db.run({ platform: true }, (tx) => this.auditWithNames(tx, page, undefined, undefined, filter));
   }
 
-  private async auditWithNames(tx: Tx, page: { limit: number; offset: number }, societyId?: string, kind?: 'admin' | 'other') {
-    const entries = await this.audit.list(tx, page, societyId, kind);
+  /** The values the filter drop-downs offer, with people and societies by name. */
+  auditFilters(scope: { societyId: string } | { platform: true }, kind?: 'admin' | 'other') {
+    return this.db.run(scope, async (tx) => {
+      const societyId = 'societyId' in scope ? scope.societyId : undefined;
+      const o = await this.audit.options(tx, societyId, kind);
+      const people = await this.users.findPublicByIds(tx, o.actorIds);
+      const societies = societyId ? [] : await tx.selectFrom('society').select(['id', 'name']).orderBy('name').execute();
+      return {
+        actions: o.actions, entityTypes: o.entityTypes, societies,
+        actors: people.map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name)),
+      };
+    });
+  }
+
+  private async auditWithNames(tx: Tx, page: { limit: number; offset: number }, societyId?: string, kind?: 'admin' | 'other', filter: AuditFilter = {}) {
+    const entries = await this.audit.list(tx, page, societyId, kind, filter);
     const ids = [...new Set(entries.flatMap((e) => e.actor_user_id ?? []))];
     const names = new Map((await this.users.findPublicByIds(tx, ids)).map((u) => [u.id, u.name]));
     return entries.map((e) => ({ ...e, actor_name: names.get(e.actor_user_id ?? '') ?? null }));

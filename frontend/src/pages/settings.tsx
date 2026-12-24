@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api';
 import { RELATION_NAMES, type JoinRequest, type Society } from '../types';
 import { ConfirmButton, ErrorNote, Field, formatDate, Form, Person, Table, useLoad } from '../ui';
@@ -26,12 +27,7 @@ function Settings() {
 }
 
 function ProfileForm({ society, base }: { society: Society; base: string }) {
-  const [contacts, setContacts] = useState(() =>
-    society.emergency_contacts.map((c, key) => ({ ...c, key })),
-  );
   const [saved, setSaved] = useState(false);
-  const set = (key: number, field: 'name' | 'phone', value: string) =>
-    setContacts(contacts.map((c) => (c.key === key ? { ...c, [field]: value } : c)));
   return (
     <div className="card narrow">
       {saved && <div className="note success">Saved.</div>}
@@ -43,7 +39,6 @@ function ProfileForm({ society, base }: { society: Society; base: string }) {
             address: d.address,
             registrationDetails: d.registrationDetails,
             rules: d.rules,
-            emergencyContacts: contacts.map(({ name, phone }) => ({ name, phone })),
           });
           setSaved(true);
         }}
@@ -51,17 +46,7 @@ function ProfileForm({ society, base }: { society: Society; base: string }) {
         <Field label="Address"><textarea name="address" rows={2} required maxLength={500} defaultValue={society.address} /></Field>
         <Field label="Registration details"><input name="registrationDetails" maxLength={500} defaultValue={society.registration_details ?? ''} /></Field>
         <Field label="Society rules"><textarea name="rules" rows={6} maxLength={20000} defaultValue={society.rules ?? ''} /></Field>
-        <h2 className="spaced">Emergency contacts</h2>
-        {contacts.map((c) => (
-          <div key={c.key} className="filters">
-            <input aria-label="Contact name" placeholder="Name" required maxLength={80} value={c.name} onChange={(e) => set(c.key, 'name', e.target.value)} />
-            <input aria-label="Contact phone" placeholder="Phone" required value={c.phone} onChange={(e) => set(c.key, 'phone', e.target.value)} />
-            <button type="button" onClick={() => setContacts(contacts.filter((x) => x.key !== c.key))}>Remove</button>
-          </div>
-        ))}
-        <p>
-          <button type="button" onClick={() => setContacts([...contacts, { name: '', phone: '', key: Date.now() }])}>Add contact</button>
-        </p>
+        <p className="muted">Emergency numbers now have their own page: <Link to={`/society/${society.id}/emergency-contacts`}>Emergency contacts</Link>.</p>
       </Form>
     </div>
   );
