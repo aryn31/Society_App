@@ -3,7 +3,7 @@
 One system to run a residential society: apartment buildings, housing societies and
 residential complexes. Many societies use one service, and each sees only its own data.
 
-**Status:** in development. Milestone 4 of 6 is complete. Not ready for production.
+**Status:** in development. All six milestones are built. Not ready for production.
 
 ## What works today
 
@@ -22,7 +22,17 @@ residential complexes. Many societies use one service, and each sees only its ow
   each society's own keys; oldest bill paid first; advances carried forward; PDF receipts
 - Collection report for a month (screen, CSV, PDF)
 - Residents see their bills and pay online from "My flat"
-- Clubhouse booking: residents request a date and time, the admin or committee approves, and approved slots cannot overlap
+- Maintenance: assets (lifts, pumps, generators and so on) with a repeat schedule, jobs (pending, in progress, completed) with cost, service history, reminders before the due date
+- Staff and vendors: staff records with duty times, daily attendance and a monthly summary; vendors with contracts (expiry reminders), service history and amounts owed
+- Accounts: expenses by category (paid, or owed to a vendor and paid later), monthly budgets against actual spending, and an income, expense and vendor report with CSV export. Collected payments count as income automatically
+- Gate: residents announce a visitor and give them a 6 digit code; the guard checks them in by code, logs entry and exit, or logs someone at the gate who then waits for the flat's allow or deny. Blacklisted people are turned away
+- Parking: an overview of every flat's slots with the vehicle parked in each (the admin sets it, only from that flat's own vehicles, one slot per vehicle), and visitor slots that the guard gives to a visitor who is inside; a slot frees when the visitor leaves. Residents choose which of their own vehicles uses their slot from My flat. At the gate the guard can type a vehicle number (spaces and dashes ignored) and see whether it is a resident vehicle (flat and slot), an expected or waiting visitor, or blacklisted
+- Events: the admin or committee posts an event (time, place, optional capacity) and everyone is notified; residents say they are going with up to 10 guests, change it or withdraw; capacity counts guests; cancelling notifies those going; organisers see who is coming
+- Polls: the admin or committee asks a question with 2 to 10 options and a closing time; each flat has one vote, changeable until the poll closes; results show to a person once they have voted, to organisers always, and to everyone after closing
+- Documents: the admin or committee adds links (https only) to rules, minutes, forms and other papers, optionally for the committee only, and archives old ones; everyone else sees the live public ones
+- Marketplace: residents post items for sale, rent, free, wanted or services (30 days, then they drop off), mark them done, and the admin or committee can remove one with a reason the poster is told
+- Support: a society admin raises a request to the platform team (it works even when the subscription has lapsed), both sides reply in a thread and either can close it; the admin is notified of replies; the platform owner sees every society's requests under Support
+- Booking: residents request a date and time for the clubhouse or any other facility (party hall, tennis court, guest room and so on) the admin or committee has set up with opening hours and a longest booking; the admin or committee approves, and approved slots cannot overlap within the same facility
 - Blacklist of residents, visitors, vendors and others, visible to guards, managed by the admin and committee
 - Towers in their own menu entry; vehicles page; Directory lookup by name, phone, flat or vehicle number
 - Property shows owner-occupied or rented (tenant) and can be filtered by it
@@ -42,10 +52,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 
 ## Not built yet
 
-| Milestone | Contents |
-|---|---|
-| 5. Full product A | Repairs, staff and vendors, accounts |
-| 6. Full product B | Gate and parking, bookings, events, polls, documents, listings, support |
+Every milestone in the plan (1 to 6) is built. What remains is listed under "Left over" below.
 
 Razorpay has only been tested against a stand-in gateway and real signature checks, not live Razorpay. Try it with
 Razorpay test keys before relying on it (Billing, Charges & settings, Online payments).
@@ -127,6 +134,36 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (milestone 6, part 6: facility booking)
+
+- Facilities: migration `016_facilities.sql`, backend in `backend/src/community/facilities.service.ts`, the Clubhouse page is now Bookings with a facility picker and a Manage facilities panel for the admin and committee. Opening hours and the longest booking are enforced, each facility has its own calendar and clashes, and retired facilities stop taking requests. Old clubhouse bookings are unchanged. No fees or deposits, and no repeating bookings.
+
+### 24 December 2026 (milestone 6, part 5: support)
+
+- Support requests: migration `015_support.sql`, backend in `backend/src/support`, pages Support for a society's admin and for the platform owner. Requests are numbered S-001 and so on; a closed request takes no more replies. No attachments (no file storage) and no email to the platform owner yet; they see new requests in the Support page.
+
+### 24 December 2026 (milestone 6, part 4: documents and marketplace)
+
+- Documents and marketplace: migration `014_documents_listings.sql`, backend in `backend/src/board`, pages Documents and Marketplace for every member. Documents are links, not uploads, because there is no file storage yet; listings have no photos for the same reason.
+
+### 24 December 2026 (milestone 6, part 3: events and polls)
+
+- Events and polls: migration `013_events_polls.sql`, backend in `backend/src/engage`, pages Events and Polls in every member's menu. Not built: event reminders before the start, recurring events, and anonymous voting is not separate (votes are counted by flat and organisers see only totals, not who voted).
+
+### 24 December 2026 (milestone 6, part 2: parking)
+
+- Residents can set the vehicle in their own slot (`my-parking`), and the guard can check a vehicle number at the gate (`gate/vehicle`). Both are in the Parking item below and the Gate and My flat pages.
+
+- Parking: migration `012_parking_assign.sql`, backend in `backend/src/gate/parking.*`, page Parking (admin, committee, guard; admin edits).
+
+### 24 December 2026 (milestone 6, part 1: gate)
+
+- Visitors: migration `011_gate_visitors.sql`, backend in `backend/src/gate`, pages Gate (admin, committee, guard) and My visitors (residents). Expected visitors get a code that works only on their date; walk-ins wait for the flat's decision and residents are notified. Guards get their own flat list since they cannot open Property. Not built: visitor photos, and a dedicated guard mobile screen.
+
+### 24 December 2026 (milestone 5)
+
+- Completed milestone 5: maintenance, staff and vendors, accounts (migration `010_upkeep_staff_accounts.sql`, backend in `backend/src/upkeep`, pages Maintenance, Staff & Vendors and Accounts). Admin and committee manage assets, jobs, staff and vendors; the treasurer and admin manage expenses and budgets; staff accounts can see and move jobs along. Before and after photos on jobs and expense attachments are not built, since they need file storage. Staff records are not linked to sign-in accounts yet.
 
 ### 21 December 2026 (group managers can look into societies)
 

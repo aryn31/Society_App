@@ -324,14 +324,24 @@ function Vehicles({ flat, canEdit, url, reload }: { flat: FlatDetail; canEdit: b
   );
 }
 
-function ParkingSlots({ flat, canEdit, url, reload }: { flat: FlatDetail; canEdit: boolean; url: string; reload: () => void }) {
+function ParkingSlots({ flat, canEdit, url, reload, assignUrl }: { flat: FlatDetail; canEdit: boolean; url: string; reload: () => void; assignUrl?: string }) {
+  const [pickError, setPickError] = useState<unknown>(null);
   return (
     <div className="card narrow">
+      <ErrorNote error={pickError} />
       {flat.parking_slots.length === 0 && <p className="muted">No parking slot.</p>}
       <ul className="activity">
         {flat.parking_slots.map((s) => (
           <li key={s.id}>
             <span><strong>{s.number}</strong></span>
+            {assignUrl && (
+              <Select aria-label={`Vehicle in ${s.number}`} value={s.vehicle_id ?? ''} onChange={async (e) => {
+                try { await api(`${assignUrl}/${s.id}/vehicle`, 'POST', e.target.value ? { vehicleId: e.target.value } : {}); setPickError(null); reload(); } catch (x) { setPickError(x); }
+              }}>
+                <option value="">Empty</option>
+                {flat.vehicles.map((v) => <option key={v.id} value={v.id}>{v.number}</option>)}
+              </Select>
+            )}
             {canEdit && (
               <span>
                 <ConfirmButton label="Remove" confirm="Confirm removal" run={async () => { await api(`${url}/${s.id}`, 'DELETE'); reload(); }} />
@@ -415,7 +425,7 @@ function MyFlats() {
             <h2>Vehicles</h2>
             <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={flats.reload} />
             <h2>Parking</h2>
-            <ParkingSlots flat={f} canEdit={false} url="" reload={flats.reload} />
+            <ParkingSlots flat={f} canEdit={false} url="" reload={flats.reload} assignUrl={`${base}/my-parking`} />
           </section>
         );
       })}

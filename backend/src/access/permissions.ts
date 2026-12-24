@@ -21,6 +21,21 @@ const PERMISSIONS = {
   'complaints.manage': ['society_admin', 'committee'],
   'notices.manage': ['society_admin', 'committee'],
   'dashboard.read': ['society_admin', 'treasurer', 'committee'],
+  'upkeep.read': ['society_admin', 'committee', 'treasurer', 'staff'],
+  'upkeep.manage': ['society_admin', 'committee'],
+  'upkeep.work': ['society_admin', 'committee', 'staff'],
+  'staff.read': ['society_admin', 'committee', 'treasurer'],
+  'staff.manage': ['society_admin', 'committee'],
+  'accounts.read': ['society_admin', 'treasurer', 'committee'],
+  'accounts.manage': ['society_admin', 'treasurer'],
+  'gate.read': ['society_admin', 'committee', 'guard'],
+  'gate.work': ['society_admin', 'guard'],
+  'parking.read': ['society_admin', 'committee', 'guard'],
+  'parking.manage': ['society_admin'],
+  'events.manage': ['society_admin', 'committee'],
+  'documents.manage': ['society_admin', 'committee'],
+  'listings.moderate': ['society_admin', 'committee'],
+  'support.raise': ['society_admin'],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -32,6 +47,7 @@ export const can = (roles: Role[], permission: Permission): boolean =>
 const GROUP_VIEW: Permission[] = [
   'society.read', 'members.read', 'property.read', 'billing.read', 'lookup.read',
   'blacklist.read', 'complaints.manage', 'notices.manage', 'bookings.manage', 'dashboard.read',
+  'upkeep.read', 'staff.read', 'accounts.read', 'gate.read', 'parking.read',
 ];
 
 export const groupViewCan = (permission: Permission): boolean => GROUP_VIEW.includes(permission);

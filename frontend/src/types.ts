@@ -104,7 +104,7 @@ export interface Occupancy {
 export interface FlatDetail extends Omit<FlatRow, 'residents' | 'occupied'> {
   occupancies: Occupancy[];
   vehicles: { id: string; number: string; kind: keyof typeof VEHICLE_NAMES }[];
-  parking_slots: { id: string; number: string }[];
+  parking_slots: { id: string; number: string; vehicle_id: string | null }[];
 }
 
 export interface JoinRequest {
@@ -170,6 +170,12 @@ export interface Booking {
   note: string | null;
   status: BookingStatus;
   booked_by: string | null;
+  facility_id: string | null;
+  facility_name: string | null;
+}
+
+export interface Facility {
+  id: string; name: string; description: string | null; open_time: string; close_time: string; max_hours: number | null; active: boolean;
 }
 
 export const BLACKLIST_NAMES = { resident: 'Resident', visitor: 'Visitor', vendor: 'Vendor / staff', other: 'Other' };
@@ -274,4 +280,92 @@ export interface PlatformDashboard {
   revenueTrend: { month: string; paise: number }[];
   renewalsDue: { id: string; name: string; ends_on: string; days_left: number }[];
   recentSocieties: { id: string; name: string; status: string; created_at: string }[];
+}
+
+export const ASSET_NAMES: Record<string, string> = {
+  lift: 'Lift', generator: 'Generator', water_pump: 'Water pump', electrical: 'Electrical', plumbing: 'Plumbing', cctv: 'CCTV',
+  fire_safety: 'Fire safety', cleaning: 'Cleaning', garden: 'Garden', clubhouse: 'Clubhouse', hostel: 'Hostel', common_area: 'Common areas', other: 'Other',
+};
+export const EXPENSE_NAMES: Record<string, string> = {
+  salaries: 'Salaries', repairs: 'Repairs', utilities: 'Utilities', security: 'Security', cleaning: 'Cleaning',
+  garden: 'Garden', insurance: 'Insurance', events: 'Events', admin: 'Admin', other: 'Other',
+};
+
+export interface Asset {
+  id: string; name: string; category: string; location: string | null; notes: string | null; repeat_days: number | null;
+  active: boolean; staff_id: string | null; vendor_id: string | null; staff_name: string | null; vendor_name: string | null; next_due: string | null;
+}
+export interface Job {
+  id: string; title: string; description: string | null; due_date: string; status: 'pending' | 'in_progress' | 'completed';
+  cost_paise: number | null; completed_at: string | null; asset_id: string | null; asset_name: string | null;
+  staff_id: string | null; staff_name: string | null; vendor_id: string | null; vendor_name: string | null;
+}
+export interface StaffMember {
+  id: string; name: string; phone: string | null; job_title: string; duty_start: string | null; duty_end: string | null; duty_days: string | null; active: boolean;
+}
+export interface Vendor {
+  id: string; name: string; phone: string | null; service: string; active: boolean; due_paise: number; jobs_done: number; contract_ends: string | null;
+}
+export interface VendorDetail extends Omit<Vendor, 'due_paise' | 'jobs_done' | 'contract_ends'> {
+  duePaise: number;
+  contracts: { id: string; title: string; starts_on: string; ends_on: string; amount_paise: number | null }[];
+  history: { id: string; title: string; completed_at: string; cost_paise: number | null }[];
+}
+export interface Expense {
+  id: string; category: string; description: string; amount_paise: number; expense_date: string; status: 'due' | 'paid';
+  paid_on: string | null; reference: string | null; vendor_id: string | null; vendor_name: string | null;
+}
+export interface AccountsReport {
+  from: string; to: string;
+  rows: { month: string; incomePaise: number; expensePaise: number; netPaise: number }[];
+  totals: { incomePaise: number; expensePaise: number; netPaise: number };
+  expenseByCategory: { category: string; paise: number }[];
+  vendorDues: { vendorId: string; vendor: string; duePaise: number; since: string }[];
+  vendorPayments: { vendorId: string; vendor: string; paidPaise: number }[];
+}
+
+export type VisitorStatus = 'expected' | 'waiting' | 'approved' | 'denied' | 'inside' | 'left' | 'cancelled';
+export const VISITOR_KINDS = { guest: 'Guest', delivery: 'Delivery', cab: 'Cab', service: 'Service', other: 'Other' } as const;
+export interface Visitor {
+  id: string; flat_id: string; flat_number: string; tower_name: string; name: string; phone: string | null;
+  kind: keyof typeof VISITOR_KINDS; vehicle_number: string | null; purpose: string | null; status: VisitorStatus;
+  expected_on: string | null; entered_at: string | null; left_at: string | null; created_at: string; code?: string | null;
+  slot_id?: string | null; slot_number?: string | null;
+}
+
+export interface ParkingOverview {
+  slots: { id: string; number: string; flat_id: string; flat_number: string; tower: string; vehicle_id: string | null; vehicle_number: string | null }[];
+  vehicles: { id: string; flat_id: string; number: string; kind: string }[];
+  visitorSlots: { id: string; number: string; visitor_id: string | null; visitor_name: string | null }[];
+}
+
+export interface SocietyEvent {
+  id: string; title: string; description: string | null; location: string | null; starts_at: string; ends_at: string | null;
+  capacity: number | null; cancelled_at: string | null; seats_taken: number; my_guests: number | null;
+}
+export interface Poll {
+  id: string; question: string; description: string | null; closes_at: string; closed_at: string | null; open: boolean;
+  total_votes: number | null;
+  my_votes: { flat_id: string; flat: string; option_id: string | null }[];
+  options: { id: string; label: string; votes: number | null }[];
+}
+
+export const DOC_CATEGORIES = { rules: 'Rules', minutes: 'Meeting minutes', financial: 'Financial', forms: 'Forms', legal: 'Legal', other: 'Other' } as const;
+export interface SocietyDocument {
+  id: string; title: string; category: keyof typeof DOC_CATEGORIES; url: string; description: string | null;
+  committee_only: boolean; created_at: string; archived_at: string | null;
+}
+export const LISTING_KINDS = { sale: 'For sale', rent: 'For rent', wanted: 'Wanted', service: 'Service', free: 'Free' } as const;
+export interface Listing {
+  id: string; kind: keyof typeof LISTING_KINDS; title: string; description: string | null; price_paise: number | null;
+  contact_phone: string | null; status: 'active' | 'closed' | 'removed'; created_at: string; expires_at: string;
+  posted_by_name: string; flat_number: string; tower: string; is_mine: boolean;
+}
+
+export interface SupportTicket {
+  id: string; number: number; subject: string; status: 'open' | 'closed'; created_at: string; last_message_at: string;
+  society_id: string; society_name: string;
+}
+export interface SupportThread extends SupportTicket {
+  messages: { id: string; body: string; from_platform: boolean; created_at: string; author: string }[];
 }

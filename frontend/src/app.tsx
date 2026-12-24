@@ -4,6 +4,14 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
 import { BillingPage } from './pages/billing';
+import { AccountsPage } from './pages/accounts';
+import { DocumentsPage, ListingsPage } from './pages/board';
+import { EventsPage, PollsPage } from './pages/engage';
+import { PlatformSupportPage, SupportPage } from './pages/support';
+import { ParkingPage } from './pages/parking';
+import { GatePage, MyVisitorsPage } from './pages/gate';
+import { MaintenancePage } from './pages/maintenance';
+import { StaffPage, VendorPage } from './pages/staff';
 import { BlacklistPage, ClubhousePage } from './pages/community';
 import { ComplaintPage, ComplaintsPage } from './pages/complaints';
 import { NoticesPage } from './pages/notices';
@@ -91,6 +99,7 @@ export function App() {
           <Route path="/platform/societies/:societyId" element={<SignedIn><PlatformOnly><PlatformSocietyPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/groups" element={<SignedIn><PlatformOnly><GroupsPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/plans" element={<SignedIn><PlatformOnly><PlansPage /></PlatformOnly></SignedIn>} />
+          <Route path="/platform/support" element={<SignedIn><PlatformOnly><PlatformSupportPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />
           <Route path="/group/:groupId" element={<SignedIn><GroupPage /></SignedIn>} />
           <Route path="/society/:societyId" element={<SignedIn><SocietyOverviewPage /></SignedIn>} />
@@ -110,6 +119,18 @@ export function App() {
           <Route path="/society/:societyId/notifications" element={<SignedIn><NotificationsPage /></SignedIn>} />
           <Route path="/society/:societyId/clubhouse" element={<SignedIn><ClubhousePage /></SignedIn>} />
           <Route path="/society/:societyId/blacklist" element={<SignedIn><BlacklistPage /></SignedIn>} />
+          <Route path="/society/:societyId/gate" element={<SignedIn><GatePage /></SignedIn>} />
+          <Route path="/society/:societyId/my-visitors" element={<SignedIn><MyVisitorsPage /></SignedIn>} />
+          <Route path="/society/:societyId/documents" element={<SignedIn><DocumentsPage /></SignedIn>} />
+          <Route path="/society/:societyId/listings" element={<SignedIn><ListingsPage /></SignedIn>} />
+          <Route path="/society/:societyId/support" element={<SignedIn><SupportPage /></SignedIn>} />
+          <Route path="/society/:societyId/events" element={<SignedIn><EventsPage /></SignedIn>} />
+          <Route path="/society/:societyId/polls" element={<SignedIn><PollsPage /></SignedIn>} />
+          <Route path="/society/:societyId/parking" element={<SignedIn><ParkingPage /></SignedIn>} />
+          <Route path="/society/:societyId/maintenance" element={<SignedIn><MaintenancePage /></SignedIn>} />
+          <Route path="/society/:societyId/staff" element={<SignedIn><StaffPage /></SignedIn>} />
+          <Route path="/society/:societyId/vendors/:vendorId" element={<SignedIn><VendorPage /></SignedIn>} />
+          <Route path="/society/:societyId/accounts" element={<SignedIn><AccountsPage /></SignedIn>} />
           <Route path="/society/:societyId/requests" element={<SignedIn><RequestsPage /></SignedIn>} />
           <Route path="/society/:societyId/settings" element={<SignedIn><SettingsPage /></SignedIn>} />
           <Route path="*" element={<Navigate to="/" replace />} />

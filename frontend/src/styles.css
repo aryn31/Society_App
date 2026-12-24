@@ -399,3 +399,10 @@ select:disabled { opacity: .55; cursor: default; }
 
 /* Cells in a stat strip never get outside margins; the 1px grid gap is the only divider. */
 .stats > .card, .stats > .stat { margin: 0 !important; }
+
+.badge.pending, .badge.due { background: #fff4dd; color: #8a5a00; }
+.badge.in_progress { background: #e4eefc; color: #1d4f9c; }
+.badge.completed, .badge.paid, .badge.present { background: #e3f4e9; color: #1f6b3a; }
+.badge.absent { background: #fdeceb; color: #8c2f2a; }
+.badge.leave { background: #eef0f2; color: var(--muted); }
+small.overdue { color: #8c2f2a; font-weight: 600; }

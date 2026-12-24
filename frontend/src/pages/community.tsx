@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { BLACKLIST_NAMES, type BlacklistEntry, type Booking } from '../types';
+import { BLACKLIST_NAMES, type BlacklistEntry, type Booking, type Facility } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, Select, Table, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
@@ -18,9 +18,14 @@ function Clubhouse() {
   const { base, managesBookings } = useSociety();
   const mine = usePaged<Booking>(`${base}/my-bookings`);
   const all = usePaged<Booking>(`${base}/bookings`);
-  const calendar = useLoad<Pick<Booking, 'event_date' | 'start_time' | 'end_time' | 'status'>[]>(`${base}/clubhouse/calendar`);
+  const facilities = useLoad<Facility[]>(`${base}/facilities`);
+  const [facilityId, setFacilityId] = useState('');
+  const [managing, setManaging] = useState(false);
+  const calendar = useLoad<Pick<Booking, 'event_date' | 'start_time' | 'end_time' | 'status'>[]>(`${base}/clubhouse/calendar${facilityId ? `?facilityId=${facilityId}` : ''}`);
   const [notice, setNotice] = useState('');
   const refresh = () => { mine.reload(); calendar.reload(); if (managesBookings) all.reload(); };
+  const chosen = facilities.data?.find((f) => f.id === facilityId);
+  const placeName = chosen?.name ?? 'Clubhouse';
 
   const cancel = (b: Booking) => (b.status === 'pending' || b.status === 'approved') && (
     <ConfirmButton label="Cancel" confirm="Confirm cancel" run={async () => {
@@ -31,15 +36,52 @@ function Clubhouse() {
 
   return (
     <>
-      <header><div><h1>Clubhouse booking</h1><p className="muted">Book the clubhouse for a function or event. The committee approves each request.</p></div></header>
+      <header>
+        <div><h1>Bookings</h1><p className="muted">Book the clubhouse or another facility for a function or event. The committee approves each request.</p></div>
+        {managesBookings && <button onClick={() => setManaging(!managing)}>{managing ? 'Done' : 'Manage facilities'}</button>}
+      </header>
       {notice && <div className="note success">{notice}</div>}
+      {managing && (
+        <div className="card">
+          <h2>Facilities</h2>
+          <ul className="activity">
+            {facilities.data?.map((f) => (
+              <li key={f.id}>
+                <span><strong>{f.name}</strong><small>{f.open_time}–{f.close_time}{f.max_hours ? ` · up to ${f.max_hours}h` : ''}{f.active ? '' : ' · closed'}</small></span>
+                <span><button onClick={async () => { await api(`${base}/facilities/${f.id}`, 'PATCH', { active: !f.active }); facilities.reload(); }}>{f.active ? 'Close' : 'Reopen'}</button></span>
+              </li>
+            ))}
+          </ul>
+          <Form button="Add facility" submit={async (d, form) => {
+            await api(`${base}/facilities`, 'POST', {
+              name: d.name, description: d.description || undefined, openTime: d.openTime || undefined,
+              closeTime: d.closeTime || undefined, maxHours: d.maxHours ? Number(d.maxHours) : undefined,
+            });
+            form.reset(); facilities.reload();
+          }}>
+            <Field label="Name"><input name="name" required maxLength={80} placeholder="Tennis court" /></Field>
+            <Field label="Opens"><input name="openTime" type="time" defaultValue="06:00" /></Field>
+            <Field label="Closes"><input name="closeTime" type="time" defaultValue="22:00" /></Field>
+            <Field label="Longest booking in hours (optional)"><input name="maxHours" type="number" min={1} max={24} /></Field>
+            <Field label="Description (optional)"><input name="description" maxLength={300} /></Field>
+          </Form>
+        </div>
+      )}
+      {!!facilities.data?.some((f) => f.active) && (
+        <div className="filters">
+          <Select aria-label="What to book" value={facilityId} onChange={(e) => setFacilityId(e.target.value)}>
+            <option value="">Clubhouse</option>
+            {facilities.data.filter((f) => f.active).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </Select>
+        </div>
+      )}
       <div className="columns">
         <section className="card">
-          <h2>Request the clubhouse</h2>
+          <h2>Request: {placeName}</h2>{chosen && <p className="muted">Open {chosen.open_time}–{chosen.close_time}{chosen.max_hours ? `, up to ${chosen.max_hours} hours` : ''}.</p>}
           <Form button="Send request" submit={async (d, form) => {
             setNotice('');
             await api(`${base}/bookings`, 'POST', {
-              title: d.title, date: d.date, start: d.start, end: d.end,
+              facilityId: facilityId || undefined, title: d.title, date: d.date, start: d.start, end: d.end,
               guests: d.guests ? Number(d.guests) : undefined, note: d.note || undefined,
             });
             form.reset();
@@ -57,7 +99,7 @@ function Clubhouse() {
         <section className="card">
           <h2>Upcoming bookings</h2>
           <ErrorNote error={calendar.error} />
-          {calendar.data?.length === 0 && <p className="muted">The clubhouse is free for now.</p>}
+          {calendar.data?.length === 0 && <p className="muted">{placeName} is free for now.</p>}
           <ul className="activity">
             {calendar.data?.map((c, i) => (
               <li key={i}><span>{slotText(c)}</span><Badge value={c.status} /></li>
@@ -67,8 +109,8 @@ function Clubhouse() {
       </div>
 
       <h2>My bookings</h2>
-      <Table list={mine} empty="You have not booked the clubhouse." columns={[
-        ['Event', (b) => b.title],
+      <Table list={mine} empty="You have not made a booking." columns={[
+        ['Event', (b) => <span><strong>{b.title}</strong><small>{b.facility_name ?? 'Clubhouse'}</small></span>],
         ['When', slotText],
         ['Status', (b) => <Badge value={b.status} />],
         ['', cancel],
@@ -78,7 +120,7 @@ function Clubhouse() {
         <>
           <h2>All requests</h2>
           <Table list={all} empty="No requests yet." columns={[
-            ['Event', (b) => <span><strong>{b.title}</strong><small>{b.booked_by}{b.guests ? ` · ${b.guests} guests` : ''}</small></span>],
+            ['Event', (b) => <span><strong>{b.title}</strong><small>{b.facility_name ?? 'Clubhouse'} · {b.booked_by}{b.guests ? ` · ${b.guests} guests` : ''}</small></span>],
             ['When', slotText],
             ['Status', (b) => <Badge value={b.status} />],
             ['', (b) => b.status === 'pending' ? (

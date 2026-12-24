@@ -31,10 +31,18 @@ export type Relation = 'owner' | 'tenant' | 'family';
 export type Period = 'monthly' | 'quarterly' | 'yearly';
 export type VehicleKind = 'car' | 'two_wheeler' | 'other';
 
+export type AssetCategory = 'lift' | 'generator' | 'water_pump' | 'electrical' | 'plumbing' | 'cctv' | 'fire_safety' | 'cleaning' | 'garden' | 'clubhouse' | 'hostel' | 'common_area' | 'other';
+export type JobStatus = 'pending' | 'in_progress' | 'completed';
+export type ExpenseCategory = 'salaries' | 'repairs' | 'utilities' | 'security' | 'cleaning' | 'garden' | 'insurance' | 'events' | 'admin' | 'other';
+export type AttendanceStatus = 'present' | 'absent' | 'leave';
+
 export interface EmergencyContact {
   name: string;
   phone: string;
 }
+
+export type VisitorKind = 'guest' | 'delivery' | 'cab' | 'service' | 'other';
+export type VisitorStatus = 'expected' | 'waiting' | 'approved' | 'denied' | 'inside' | 'left' | 'cancelled';
 
 export interface Database {
   plan: {
@@ -89,7 +97,9 @@ export interface Database {
     society_id: string;
     flat_id: string;
     number: string;
+    vehicle_id: ColumnType<string | null, never, string | null>;
   };
+  visitor_slot: { id: Generated<string>; society_id: string; number: string };
   email_code: { email: string; code_hash: string; attempts: Generated<number>; expires_at: Date };
   join_request: {
     id: Generated<string>;
@@ -232,6 +242,17 @@ export interface Database {
     webhook_secret_enc: string;
     updated_at: ColumnType<Date, never, Date>;
   };
+  facility: {
+    id: Generated<string>;
+    society_id: string;
+    name: string;
+    description: string | null;
+    open_time: string;
+    close_time: string;
+    max_hours: number | null;
+    active: Generated<boolean>;
+    created_at: CreatedAt;
+  };
   society_group: { id: Generated<string>; name: string; created_at: CreatedAt };
   group_manager: { group_id: string; user_id: string; created_at: CreatedAt };
   booking: {
@@ -239,6 +260,7 @@ export interface Database {
     society_id: string;
     user_id: string;
     facility: Generated<string>;
+    facility_id: string | null;
     title: string;
     event_date: string;
     start_time: string;
@@ -328,5 +350,170 @@ export interface Database {
     created_by: string;
     created_at: CreatedAt;
   };
+  staff: {
+    id: Generated<string>;
+    society_id: string;
+    name: string;
+    phone: string | null;
+    job_title: string;
+    duty_start: string | null;
+    duty_end: string | null;
+    duty_days: string | null;
+    active: Generated<boolean>;
+    created_at: CreatedAt;
+  };
+  vendor: {
+    id: Generated<string>;
+    society_id: string;
+    name: string;
+    phone: string | null;
+    service: string;
+    active: Generated<boolean>;
+    created_at: CreatedAt;
+  };
+  attendance: { id: Generated<string>; society_id: string; staff_id: string; work_date: string; status: AttendanceStatus; recorded_by: string };
+  contract: {
+    id: Generated<string>;
+    society_id: string;
+    vendor_id: string;
+    title: string;
+    starts_on: string;
+    ends_on: string;
+    amount_paise: number | null;
+    reminded_at: ColumnType<Date | null, never, Date>;
+    created_at: CreatedAt;
+  };
+  asset: {
+    id: Generated<string>;
+    society_id: string;
+    name: string;
+    category: AssetCategory;
+    location: string | null;
+    notes: string | null;
+    repeat_days: number | null;
+    staff_id: string | null;
+    vendor_id: string | null;
+    active: Generated<boolean>;
+    created_at: CreatedAt;
+  };
+  job: {
+    id: Generated<string>;
+    society_id: string;
+    asset_id: string | null;
+    title: string;
+    description: string | null;
+    due_date: string;
+    status: Generated<JobStatus>;
+    staff_id: string | null;
+    vendor_id: string | null;
+    cost_paise: ColumnType<number | null, number | null | undefined, number | null>;
+    completed_at: ColumnType<Date | null, never, Date | null>;
+    reminded_at: ColumnType<Date | null, never, Date>;
+    created_by: string | null;
+    created_at: CreatedAt;
+  };
+  expense: {
+    id: Generated<string>;
+    society_id: string;
+    category: ExpenseCategory;
+    description: string;
+    amount_paise: number;
+    expense_date: string;
+    vendor_id: string | null;
+    job_id: string | null;
+    status: 'due' | 'paid';
+    paid_on: ColumnType<string | null, string | null | undefined, string | null>;
+    reference: string | null;
+    created_by: string;
+    created_at: CreatedAt;
+  };
+  budget: { id: Generated<string>; society_id: string; category: string; month: string; amount_paise: number };
+  event: {
+    id: Generated<string>;
+    society_id: string;
+    title: string;
+    description: string | null;
+    location: string | null;
+    starts_at: Date;
+    ends_at: Date | null;
+    capacity: number | null;
+    cancelled_at: ColumnType<Date | null, never, Date>;
+    created_by: string;
+    created_at: CreatedAt;
+  };
+  event_rsvp: { society_id: string; event_id: string; user_id: string; guests: number; created_at: CreatedAt };
+  poll: {
+    id: Generated<string>;
+    society_id: string;
+    question: string;
+    description: string | null;
+    closes_at: Date;
+    closed_at: ColumnType<Date | null, never, Date>;
+    created_by: string;
+    created_at: CreatedAt;
+  };
+  poll_option: { id: Generated<string>; society_id: string; poll_id: string; label: string; position: number };
+  poll_vote: {
+    society_id: string; poll_id: string; flat_id: string; option_id: string; voted_by: string;
+    voted_at: ColumnType<Date, never, Date>;
+  };
+  society_document: {
+    id: Generated<string>;
+    society_id: string;
+    title: string;
+    category: 'rules' | 'minutes' | 'financial' | 'forms' | 'legal' | 'other';
+    url: string;
+    description: string | null;
+    committee_only: Generated<boolean>;
+    created_by: string;
+    created_at: CreatedAt;
+    archived_at: ColumnType<Date | null, never, Date>;
+  };
+  listing: {
+    id: Generated<string>;
+    society_id: string;
+    kind: 'sale' | 'rent' | 'wanted' | 'service' | 'free';
+    title: string;
+    description: string | null;
+    price_paise: number | null;
+    contact_phone: string | null;
+    flat_id: string;
+    posted_by: string;
+    status: ColumnType<'active' | 'closed' | 'removed', never, 'active' | 'closed' | 'removed'>;
+    removed_reason: ColumnType<string | null, never, string>;
+    created_at: CreatedAt;
+    expires_at: ColumnType<Date, never, never>;
+  };
+  support_ticket: {
+    id: Generated<string>;
+    number: ColumnType<number, never, never>;
+    society_id: string;
+    subject: string;
+    status: ColumnType<'open' | 'closed', never, 'open' | 'closed'>;
+    created_by: string;
+    created_at: CreatedAt;
+    last_message_at: ColumnType<Date, never, Date>;
+    closed_at: ColumnType<Date | null, never, Date | null>;
+  };
+  support_message: { id: Generated<string>; society_id: string; ticket_id: string; author_id: string; from_platform: boolean; body: string; created_at: CreatedAt };
   notice_target: { society_id: string; notice_id: string; value: string };
+  visitor: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    name: string;
+    phone: string | null;
+    kind: VisitorKind;
+    vehicle_number: string | null;
+    purpose: string | null;
+    code: ColumnType<string | null, string | null | undefined, string | null>;
+    status: ColumnType<VisitorStatus, VisitorStatus, VisitorStatus>;
+    expected_on: string | null;
+    created_by: string;
+    decided_by: ColumnType<string | null, never, string>;
+    entered_at: ColumnType<Date | null, never, Date>;
+    left_at: ColumnType<Date | null, never, Date>;
+    slot_id: ColumnType<string | null, never, string | null>;
+    created_at: CreatedAt;
+  };
 }

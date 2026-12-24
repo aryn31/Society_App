@@ -13,8 +13,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     <Layout
       area="platform"
       subtitle="Super Admin"
-      links={[['/platform/dashboard', 'Dashboard'], ['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/audit-log', 'Audit log']]}
-      later={['Support']}
+      links={[['/platform/dashboard', 'Dashboard'], ['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/support', 'Support'], ['/platform/audit-log', 'Audit log']]}
     >
       {children}
     </Layout>

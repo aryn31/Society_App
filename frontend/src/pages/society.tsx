@@ -39,6 +39,17 @@ export function useSociety() {
     managesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesComplaints: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesBookings: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    seesGate: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    worksGate: roles.some((r) => r === 'society_admin' || r === 'guard'),
+    managesEvents: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    seesParking: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    seesUpkeep: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer' || r === 'staff'),
+    managesUpkeep: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    worksJobs: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'staff'),
+    seesStaff: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
+    managesStaff: roles.some((r) => r === 'society_admin' || r === 'committee'),
+    seesAccounts: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
+    managesAccounts: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
   };
 }
 
@@ -51,18 +62,26 @@ function StatusBanner({ status }: { status: string }) {
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, viewer } = useSociety();
+  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, seesUpkeep, seesStaff, seesAccounts, seesGate, seesParking, managesEvents, viewer } = useSociety();
   const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
   links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices']);
   if (!viewer) links.push([`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
+  if (mayHaveFlat) links.push([`${path}/my-visitors`, 'My visitors']);
+  links.push([`${path}/events`, 'Events'], [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/listings`, 'Marketplace']);
+  if (isAdmin) links.push([`${path}/support`, 'Support']);
+  if (seesGate) links.push([`${path}/gate`, 'Gate']);
+  if (seesParking) links.push([`${path}/parking`, 'Parking']);
   if (mayHaveFlat || seesLookup) links.push([`${path}/vehicles`, 'Vehicles']);
   if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/towers`, 'Towers'], [`${path}/members`, 'Members']);
   if (seesLookup) links.push([`${path}/directory`, 'Directory']);
   if (seesBilling) links.push([`${path}/billing`, 'Billing'], [`${path}/billing/setup`, 'Charges & settings']);
-  if (!viewer) links.push([`${path}/clubhouse`, 'Clubhouse']);
+  if (seesUpkeep) links.push([`${path}/maintenance`, 'Maintenance']);
+  if (seesStaff) links.push([`${path}/staff`, 'Staff & Vendors']);
+  if (seesAccounts) links.push([`${path}/accounts`, 'Accounts']);
+  if (!viewer) links.push([`${path}/clubhouse`, 'Bookings']);
   if (seesBlacklist) links.push([`${path}/blacklist`, 'Blacklist']);
   if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
   if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']);
@@ -71,7 +90,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
       area="society"
       subtitle={membership.name}
       links={links}
-      later={['Maintenance', 'Staff & Vendors', 'Community']}
+      later={['Community']}
       badges={{ Notifications: unread.data?.unread ?? 0 }}
     >
       {viewer && <div className="note">You are looking at this society as a group manager. It is read-only.</div>}

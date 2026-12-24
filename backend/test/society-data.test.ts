@@ -153,7 +153,7 @@ describe('parking slots', () => {
     await post(`/flats/${other}/parking-slots`, { number: 'bad slot!' }).expect(400);
     await post(`/flats/${randomUUID()}/parking-slots`, { number: 'P-15' }).expect(404);
 
-    expect((await get(`/flats/${flatId}`).expect(200)).body.parking_slots).toEqual([{ id: slot.body.id, number: 'p-14' }]);
+    expect((await get(`/flats/${flatId}`).expect(200)).body.parking_slots).toEqual([{ id: slot.body.id, number: 'p-14', vehicle_id: null }]);
     await h.http.delete(`${base}/flats/${other}/parking-slots/${slot.body.id}`).set(bearer(s.accessToken)).expect(404);
     await h.http.delete(`${base}/flats/${flatId}/parking-slots/${slot.body.id}`).set(bearer(s.accessToken)).expect(204);
     expect((await get(`/flats/${flatId}`).expect(200)).body.parking_slots).toEqual([]);

@@ -217,7 +217,7 @@ export class PropertyService {
         .execute(),
       vehicles: await tx.selectFrom('vehicle').select(['id', 'number', 'kind'])
         .where('flat_id', '=', flatId).orderBy('number').execute(),
-      parking_slots: await tx.selectFrom('parking_slot').select(['id', 'number'])
+      parking_slots: await tx.selectFrom('parking_slot').select(['id', 'number', 'vehicle_id'])
         .where('flat_id', '=', flatId).orderBy('number').execute(),
     };
   }
