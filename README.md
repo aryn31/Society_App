@@ -135,6 +135,10 @@ cd frontend && npm test
 
 ## Changelog
 
+### 24 December 2026 (fix)
+
+- Fixed a flicker when a group manager opened a society's overview: the page asked the server for the society again and again without stopping and sat on "Loading…". The group manager's view of the society is now stable between renders.
+
 ### 24 December 2026 (milestone 6, part 6: facility booking)
 
 - Facilities: migration `016_facilities.sql`, backend in `backend/src/community/facilities.service.ts`, the Clubhouse page is now Bookings with a facility picker and a Manage facilities panel for the admin and committee. Opening hours and the longest booking are enforced, each facility has its own calendar and clashes, and retired facilities stop taking requests. Old clubhouse bookings are unchanged. No fees or deposits, and no repeating bookings.

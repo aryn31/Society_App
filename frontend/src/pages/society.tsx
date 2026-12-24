@@ -1,5 +1,5 @@
 import { Building2, DoorClosed, DoorOpen, Home, IndianRupee, MailPlus, MapPin, MessageSquareWarning, ShieldCheck, Users, Wallet } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
@@ -19,7 +19,8 @@ export function useSociety() {
   // A manager of the society's group may look in, but not change anything.
   const grouped = own ? undefined : me?.groups.flatMap((g) => g.societies).find((s) => s.id === societyId);
   const viewer = !!grouped;
-  const membership = own ?? (grouped && { ...grouped, roles: [] as Role[] });
+  // Memoised: a fresh object on every render would restart any effect that depends on it.
+  const membership = useMemo(() => own ?? (grouped && { ...grouped, roles: [] as Role[] }), [own, grouped]);
   const roles = membership?.roles ?? [];
   return {
     membership,
