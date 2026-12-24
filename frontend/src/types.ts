@@ -138,6 +138,7 @@ export interface AuditEntry {
   actor_name: string | null;
   detail: Record<string, unknown>;
   created_at: string;
+  society_name?: string | null;
 }
 
 export interface VehicleRow {
@@ -381,3 +382,9 @@ export const CONTACT_CATEGORIES = {
   maintenance: 'Maintenance', management: 'Society management', utilities: 'Electricity, water and gas', other: 'Other',
 } as const;
 export interface EmergencyContact { id: string; category: keyof typeof CONTACT_CATEGORIES; name: string; phone: string; note: string | null }
+
+export interface GroupAdmins {
+  societyId: string; society: string;
+  admins: { id: string; name: string; email: string; since: string }[];
+  pending: { id: string; email: string; name: string; expires_at: string }[];
+}

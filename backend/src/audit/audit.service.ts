@@ -47,6 +47,21 @@ export class AuditService {
     return query.limit(page.limit).offset(page.offset).execute();
   }
 
+  /** The log of several societies at once, for the head of a group. */
+  listFor(tx: Tx, societyIds: string[], page: { limit: number; offset: number }, filter: AuditFilter = {}) {
+    let query = tx.selectFrom('audit_log').selectAll().where('society_id', 'in', societyIds).orderBy('id', 'desc');
+    query = this.filtered(query, undefined, filter);
+    return query.limit(page.limit).offset(page.offset).execute();
+  }
+
+  async optionsFor(tx: Tx, societyIds: string[]) {
+    const base = () => tx.selectFrom('audit_log').where('society_id', 'in', societyIds);
+    const actions = await base().select('action').distinct().orderBy('action').execute();
+    const entityTypes = await base().select('entity_type').distinct().orderBy('entity_type').execute();
+    const actorRows = await base().select('actor_user_id').distinct().execute();
+    return { actions: actions.map((r) => r.action), entityTypes: entityTypes.map((r) => r.entity_type), actorIds: actorRows.flatMap((r) => r.actor_user_id ?? []) };
+  }
+
   /** What the filter drop-downs offer: only values that actually appear in this log. */
   async options(tx: Tx, societyId?: string, kind?: 'admin' | 'other') {
     const base = () => this.filtered(tx.selectFrom('audit_log').$if(!!societyId, (q) => q.where('society_id', '=', societyId!)), kind, {});
@@ -72,10 +87,12 @@ export class AuditService {
       query = query.where(sql<boolean>`(audit_log.detail::text ILIKE ${like} OR audit_log.action ILIKE ${like})`) as Q;
     }
     if (kind) {
-      // "Admin" means the actor is a society admin there, or the platform owner.
+      // "Admin" means the actor is a society admin there, the head of its group, or the platform owner.
       const byAdmin = sql<boolean>`(
         EXISTS (SELECT 1 FROM membership m WHERE m.society_id = audit_log.society_id
                   AND m.user_id = audit_log.actor_user_id AND m.role = 'society_admin' AND m.ended_at IS NULL)
+        OR EXISTS (SELECT 1 FROM society so JOIN group_manager gm ON gm.group_id = so.group_id
+                    WHERE so.id = audit_log.society_id AND gm.user_id = audit_log.actor_user_id)
         OR EXISTS (SELECT 1 FROM app_user u WHERE u.id = audit_log.actor_user_id AND u.is_platform_owner))`;
       query = query.where(kind === 'admin' ? byAdmin : sql<boolean>`NOT ${byAdmin}`) as Q;
     }

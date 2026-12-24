@@ -11,6 +11,10 @@ export class MembershipsService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * The roles a person holds in a society. The manager of the society's group is the head of the group and
+   * holds the society admin's role in every society of it, without a membership row of their own.
+   */
   async rolesOf(societyId: string, userId: string): Promise<Role[]> {
     const rows = await this.db.run({ societyId }, (tx) =>
       tx.selectFrom('membership').select('role')
@@ -19,7 +23,14 @@ export class MembershipsService {
         .where('ended_at', 'is', null)
         .execute(),
     );
-    return rows.map((row) => row.role);
+    const roles = rows.map((row) => row.role);
+    if (!roles.includes('society_admin') && (await this.isGroupManagerOf(societyId, userId))) roles.push('society_admin');
+    return roles;
+  }
+
+  /** True when the user manages the group this society belongs to. */
+  async isGroupManagerOf(societyId: string, userId: string): Promise<boolean> {
+    return this.isGroupViewer(societyId, userId);
   }
 
   /** True when the user manages the group this society belongs to. */

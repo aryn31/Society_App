@@ -123,7 +123,7 @@ export function LostFoundPage() {
 }
 
 function LostFound() {
-  const { base, managesEvents: moderates, viewer } = useSociety();
+  const { base, managesEvents: moderates } = useSociety();
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('open');
   const list = usePaged<LostFoundItem>(`${base}/lost-found?${new URLSearchParams({ status, ...(kind && { kind }) })}`);
@@ -134,7 +134,7 @@ function LostFound() {
     <>
       <header>
         <div><h1>Lost and found</h1><p className="muted">Lost something, or found something that is not yours? Post it here. Found items can be handed to the guard.</p></div>
-        {!viewer && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Report an item'}</button>}
+        <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Report an item'}</button>
       </header>
       <ErrorNote error={error ?? list.error} />
       {adding && (

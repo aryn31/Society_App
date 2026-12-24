@@ -12,7 +12,7 @@ export function ComplaintsPage() {
 }
 
 function Complaints() {
-  const { base, path, seesAllComplaints: managesComplaints, viewer } = useSociety();
+  const { base, path, seesAllComplaints: managesComplaints } = useSociety();
   const [status, setStatus] = useState('');
   const [raising, setRaising] = useState(false);
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ function Complaints() {
     <>
       <header>
         <h1>Complaints</h1>
-        {!viewer && <button className="primary" onClick={() => setRaising(!raising)}>{raising ? 'Cancel' : 'Raise a complaint'}</button>}
+        <button className="primary" onClick={() => setRaising(!raising)}>{raising ? 'Cancel' : 'Raise a complaint'}</button>
       </header>
       {managesComplaints && summary.data && (
         <div className="stats">

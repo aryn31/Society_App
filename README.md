@@ -41,7 +41,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Members can be filtered by role (including guards) and searched
 - Charges & settings has its own menu entry under Billing
 - Two audit logs: Admin log (society admins) and Other activity log (everyone else). Both can be filtered by words in the details, action, kind of record, person and a date range, and the platform owner's log by society too; the choices only list what actually appears in the log
-- Platform owner can put societies into groups and name group managers, who sign in to an overview of the group and can open each of its societies read-only (people, property, billing, complaints, notices, blacklist; never the audit log, join code or payment account, and nothing can be changed)
+- Groups: the platform owner puts societies into groups and names a group manager. The group manager is the head of the group: they hold the society admin's access in every society of the group, can add new societies to it (with the first admin invited by email), invite and remove society admins (a society always keeps one), and see a combined activity log of the group with the same filters. Plans, subscriptions and billing for the group's societies stay with the platform owner
 - Clubhouse decisions are emailed to the person who booked; the Directory flags blacklisted people and vehicles
 - Complaints: numbered (C-001), category, priority and assignment to staff, comments, internal notes, resolution note,
   close and rate, reopen, automatic close after 7 days
@@ -136,6 +136,12 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (group manager is the head of the group)
+
+- A group manager now has the same access as a society admin in every society of their group, instead of read-only. This is decided in one place (`MembershipsService.rolesOf` adds the admin role for the manager of the society's group), so every screen and check follows. The read-only rules (`GROUP_VIEW`, the viewer banner and the hidden buttons) are gone. Their actions are listed in the admin log.
+- The group page is now a console with three tabs: Societies (with Add a society), Society admins (invite, remove, and who has not yet accepted) and Group activity (all societies' logs together, filterable by society, action, person and date). Endpoints are under `me/groups/:groupId`. Migration `019_group_head.sql` lets a society see who its group's managers are and lets the head read the group's audit log (using two helper functions so the two policies do not recurse).
+- A group manager cannot change plans or subscriptions, cannot move societies in or out of groups, and a society created by a group manager starts in setup with no plan until the platform owner assigns one. Removing a person as group manager (by the platform owner) ends all of this at once.
 
 ### 24 December 2026 (log filters)
 

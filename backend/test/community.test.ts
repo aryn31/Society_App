@@ -143,7 +143,7 @@ describe('groups of societies', () => {
     await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
   });
 
-  it('lets a group manager look into the societies of the group, read-only', async () => {
+  it('makes the group manager the head: an admin in every society of the group', async () => {
     const elsewhere = await createSociety(h, ownerToken, 'community-elsewhere');
     const manager = await addMember(h, elsewhere, 'gm@community.test', 'resident');
     const { id } = (await h.http.post('/v1/platform/groups').set(bearer(ownerToken)).send({ name: 'Viewing' }).expect(201)).body;
@@ -157,35 +157,108 @@ describe('groups of societies', () => {
     await asManager.get('/flats').expect(403); // grouped, but not yet a manager
     await h.http.post(`/v1/platform/groups/${id}/managers`).set(bearer(ownerToken)).send({ email: 'gm@community.test' }).expect(204);
 
-    // Reads work.
+    // Reads work, and so do the admin's own tools.
     await asManager.get('').expect(200).expect((r) => expect(r.body.name).toBe('community-one'));
     await asManager.get('/flats').expect(200);
     await asManager.get('/members').expect(200);
-    await asManager.get('/billing/summary?period=2099-01').expect(200);
     await asManager.get('/dashboard').expect(200);
-    await asManager.get('/complaints').expect(200).expect((r) => expect(r.body.length ?? r.body.rows?.length).toBeGreaterThan(0));
+    await asManager.get('/audit-log').expect(200);
+    await asManager.get('/join-code').expect(200);
+    await asManager.get('/billing/payment-account').expect(200);
     await asManager.get(`/complaints/${raised}`).expect(200).expect((r) => {
-      expect(r.body.title).toBe('Leak');
-      expect(r.body.can_manage).toBe(false);
-      expect(r.body.can_work).toBe(false);
+      expect(r.body.can_manage).toBe(true);
+      expect(r.body.can_work).toBe(true);
     });
-    await asManager.get('/notices').expect(200);
+    // Changes work too.
+    await asManager.post('/towers', { name: 'Z' }).expect(201);
+    await asManager.post('/notices', { kind: 'notice', title: 'From the head', body: 'B', audience: 'all' }).expect(201);
+    await asManager.post(`/complaints/${raised}/comments`, { text: 'Looking into it', internal: true }).expect(204);
+    await asManager.post('/invitations', { email: 'newguard@community.test', name: 'New Guard', role: 'guard' }).expect(201);
 
-    // Nothing can be changed, and what is not on the list stays closed.
-    await asManager.post('/towers', { name: 'Z' }).expect(403);
-    await asManager.post('/complaints', { category: 'plumbing', title: 'Mine', description: 'Should not be allowed' }).expect(403);
-    await asManager.post(`/complaints/${raised}/comments`, { body: 'hello' }).expect(403);
-    await asManager.post('/notices', { kind: 'notice', title: 'T', body: 'B', audience: 'all' }).expect(403);
-    await asManager.get('/audit-log').expect(403);
-    await asManager.get('/billing/payment-account').expect(403);
-    await asManager.get('/join-code').expect(403);
+    // Their actions count as admin actions in the logs.
+    const adminLog = (await admin().get('/audit-log?kind=admin&action=tower.created').expect(200)).body;
+    expect(adminLog.length).toBeGreaterThan(0);
 
     // A society outside the group is closed to them.
     const third = await createSociety(h, ownerToken, 'community-third');
     await h.http.get(`/v1/societies/${third.id}/flats`).set(bearer(manager.accessToken)).expect(403);
+    await h.http.post(`/v1/societies/${third.id}/towers`).set(bearer(manager.accessToken)).send({ name: 'Q' }).expect(403);
 
     // Removed from the group, the access ends.
     await h.http.put(`/v1/platform/societies/${s.id}/group`).set(bearer(ownerToken)).send({ groupId: null }).expect(204);
     await asManager.get('/flats').expect(403);
+    await asManager.post('/towers', { name: 'Y' }).expect(403);
+  });
+});
+
+describe('the head of a group', () => {
+  let groupId: string;
+  let head: { accessToken: string };
+  let outsider: { accessToken: string };
+  let newSociety: string;
+  const mine = (token: string) => ({
+    get: (p: string) => h.http.get(`/v1/me/groups/${groupId}${p}`).set(bearer(token)),
+    post: (p: string, body: object = {}) => h.http.post(`/v1/me/groups/${groupId}${p}`).set(bearer(token)).send(body),
+    del: (p: string) => h.http.delete(`/v1/me/groups/${groupId}${p}`).set(bearer(token)),
+  });
+
+  it('is set up by the platform owner', async () => {
+    const hq = await createSociety(h, ownerToken, 'group-hq');
+    head = await addMember(h, hq, 'head@community.test', 'resident');
+    outsider = await addMember(h, hq, 'outsider@community.test', 'resident');
+    groupId = (await h.http.post('/v1/platform/groups').set(bearer(ownerToken)).send({ name: 'Heads' }).expect(201)).body.id;
+    await h.http.put(`/v1/platform/societies/${hq.id}/group`).set(bearer(ownerToken)).send({ groupId }).expect(204);
+    await h.http.post(`/v1/platform/groups/${groupId}/managers`).set(bearer(ownerToken)).send({ email: 'head@community.test' }).expect(204);
+  });
+
+  it('creates a society inside its own group, and no one else can', async () => {
+    const body = { name: 'Group Villas', address: '9 Hill Road', adminEmail: 'villas.admin@community.test', adminName: 'Villas Admin' };
+    await mine(outsider.accessToken).post('/societies', body).expect(404);
+    await mine(head.accessToken).post('/societies', { ...body, adminEmail: 'not-an-email' }).expect(400);
+    newSociety = (await mine(head.accessToken).post('/societies', body).expect(201)).body.id;
+    const me = (await h.http.get('/v1/me').set(bearer(head.accessToken)).expect(200)).body;
+    expect(me.groups[0].societies.map((x: { id: string }) => x.id)).toContain(newSociety);
+    await mine(head.accessToken).get('').expect(200).expect((r) => expect(r.body.societies.map((x: { id: string }) => x.id)).toContain(newSociety));
+    // The head can set the new society up straight away.
+    await h.http.post(`/v1/societies/${newSociety}/towers`).set(bearer(head.accessToken)).send({ name: 'V1' }).expect(201);
+  });
+
+  it('lists the admins, with the invited one waiting, and manages them', async () => {
+    const before = (await mine(head.accessToken).get('/admins').expect(200)).body.find((x: { societyId: string }) => x.societyId === newSociety);
+    expect(before.admins).toHaveLength(0);
+    expect(before.pending.map((p: { email: string }) => p.email)).toEqual(['villas.admin@community.test']);
+    await mine(outsider.accessToken).get('/admins').expect(404);
+
+    await mine(head.accessToken).post(`/societies/${newSociety}/admins`, { email: 'second.admin@community.test', name: 'Second Admin' }).expect(201);
+    const { accept } = await import('./helpers.js');
+    await accept(h, 'villas.admin@community.test');
+    await accept(h, 'second.admin@community.test');
+    const after = (await mine(head.accessToken).get('/admins').expect(200)).body.find((x: { societyId: string }) => x.societyId === newSociety);
+    expect(after.admins.map((a: { email: string }) => a.email).sort()).toEqual(['second.admin@community.test', 'villas.admin@community.test']);
+    expect(after.pending).toHaveLength(0);
+
+    // Not a society that is outside the group.
+    const third = await createSociety(h, ownerToken, 'group-stranger');
+    await mine(head.accessToken).post(`/societies/${third.id}/admins`, { email: 'x@community.test', name: 'X' }).expect(404);
+
+    // One can go, but never the last.
+    await mine(outsider.accessToken).del(`/societies/${newSociety}/admins/${after.admins[0].id}`).expect(404);
+    await mine(head.accessToken).del(`/societies/${newSociety}/admins/${after.admins[0].id}`).expect(204);
+    await mine(head.accessToken).del(`/societies/${newSociety}/admins/${after.admins[1].id}`).expect(409);
+  });
+
+  it('oversees what happens across the group, with filters', async () => {
+    const all = (await mine(head.accessToken).get('/audit-log').expect(200)).body;
+    expect(all.some((e: { action: string; society_name: string }) => e.action === 'society.created' && e.society_name === 'Group Villas')).toBe(true);
+    const one = (await mine(head.accessToken).get(`/audit-log?societyId=${newSociety}&action=tower.created`).expect(200)).body;
+    expect(one).toHaveLength(1);
+    expect(one[0].actor_name).toBeTruthy();
+    const filters = (await mine(head.accessToken).get('/audit-log/filters').expect(200)).body;
+    expect(filters.societies.map((x: { name: string }) => x.name)).toEqual(expect.arrayContaining(['group-hq', 'Group Villas']));
+    expect(filters.actions).toContain('tower.created');
+    await mine(outsider.accessToken).get('/audit-log').expect(404);
+    await mine(outsider.accessToken).get('/audit-log/filters').expect(404);
+    // Nothing from societies outside the group.
+    expect(all.every((e: { society_name: string }) => ['group-hq', 'Group Villas'].includes(e.society_name))).toBe(true);
   });
 });

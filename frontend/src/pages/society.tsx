@@ -16,40 +16,45 @@ export function useSociety() {
   const { societyId } = useParams();
   const me = useSession().me;
   const own = me?.societies.find((s) => s.id === societyId);
-  // A manager of the society's group may look in, but not change anything.
-  const grouped = own ? undefined : me?.groups.flatMap((g) => g.societies).find((s) => s.id === societyId);
-  const viewer = !!grouped;
+  // The head of the society's group is an admin in every society of the group.
+  const headOf = me?.groups.find((g) => g.societies.some((s) => s.id === societyId));
+  const headSociety = headOf?.societies.find((s) => s.id === societyId);
   // Memoised: a fresh object on every render would restart any effect that depends on it.
-  const membership = useMemo(() => own ?? (grouped && { ...grouped, roles: [] as Role[] }), [own, grouped]);
+  const membership = useMemo(() => {
+    const found = own ?? headSociety;
+    if (!found) return undefined;
+    const held = own?.roles ?? [];
+    return { ...found, roles: headSociety && !held.includes('society_admin') ? [...held, 'society_admin' as Role] : held };
+  }, [own, headSociety]);
   const roles = membership?.roles ?? [];
   return {
     membership,
     roles,
-    viewer,
-    seesAllComplaints: viewer || roles.some((r) => r === 'society_admin' || r === 'committee'),
+    headOf,
+    seesAllComplaints: roles.some((r) => r === 'society_admin' || r === 'committee'),
     base: `/societies/${societyId}`,
     path: `/society/${societyId}`,
     isAdmin: roles.includes('society_admin'),
-    seesMembers: viewer || roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
+    seesMembers: roles.some((r) => CAN_SEE_MEMBERS.includes(r)),
     reviewsJoins: roles.some((r) => r === 'society_admin' || r === 'committee'),
-    seesBilling: viewer || roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
+    seesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee'),
     managesBilling: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
     mayHaveFlat: roles.some((r) => r !== 'guard' && r !== 'staff'),
-    seesLookup: viewer || roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
-    seesBlacklist: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    seesLookup: roles.some((r) => r === 'society_admin' || r === 'treasurer' || r === 'committee' || r === 'guard'),
+    seesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
     managesBlacklist: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesComplaints: roles.some((r) => r === 'society_admin' || r === 'committee'),
     managesBookings: roles.some((r) => r === 'society_admin' || r === 'committee'),
-    seesGate: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    seesGate: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
     worksGate: roles.some((r) => r === 'society_admin' || r === 'guard'),
     managesEvents: roles.some((r) => r === 'society_admin' || r === 'committee'),
-    seesParking: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
-    seesUpkeep: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer' || r === 'staff'),
+    seesParking: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'guard'),
+    seesUpkeep: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer' || r === 'staff'),
     managesUpkeep: roles.some((r) => r === 'society_admin' || r === 'committee'),
     worksJobs: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'staff'),
-    seesStaff: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
+    seesStaff: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
     managesStaff: roles.some((r) => r === 'society_admin' || r === 'committee'),
-    seesAccounts: viewer || roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
+    seesAccounts: roles.some((r) => r === 'society_admin' || r === 'committee' || r === 'treasurer'),
     managesAccounts: roles.some((r) => r === 'society_admin' || r === 'treasurer'),
   };
 }
@@ -63,12 +68,12 @@ function StatusBanner({ status }: { status: string }) {
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, seesUpkeep, seesStaff, seesAccounts, seesGate, seesParking, managesEvents, viewer } = useSociety();
+  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, seesUpkeep, seesStaff, seesAccounts, seesGate, seesParking, managesEvents, headOf } = useSociety();
   const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   const links: [string, string][] = [[path, 'Overview']];
   links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices'], [`${path}/emergency-contacts`, 'Emergency contacts']);
-  if (!viewer) links.push([`${path}/notifications`, 'Notifications']);
+  links.push([`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (mayHaveFlat) links.push([`${path}/my-visitors`, 'My visitors']);
   links.push([`${path}/events`, 'Events'], [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/listings`, 'Marketplace'], [`${path}/lost-found`, 'Lost & found']);
@@ -82,7 +87,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   if (seesUpkeep) links.push([`${path}/maintenance`, 'Maintenance']);
   if (seesStaff) links.push([`${path}/staff`, 'Staff & Vendors']);
   if (seesAccounts) links.push([`${path}/accounts`, 'Accounts']);
-  if (!viewer) links.push([`${path}/clubhouse`, 'Bookings']);
+  links.push([`${path}/clubhouse`, 'Bookings']);
   if (seesBlacklist) links.push([`${path}/blacklist`, 'Blacklist']);
   if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
   if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']);
@@ -94,7 +99,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
       later={['Community']}
       badges={{ Notifications: unread.data?.unread ?? 0 }}
     >
-      {viewer && <div className="note">You are looking at this society as a group manager. It is read-only.</div>}
+      {headOf && <div className="note">You are the head of <Link to={`/group/${headOf.id}`}>{headOf.name}</Link> and have the admin's access to this society.</div>}
       <StatusBanner status={membership.status} />
       {membership.status === 'suspended' ? (
         <div className="card narrow">
@@ -107,7 +112,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
 }
 
 export function SocietyOverviewPage() {
-  const { base, path, roles, membership, isAdmin, seesMembers, viewer } = useSociety();
+  const { base, path, roles, membership, isAdmin, seesMembers, headOf } = useSociety();
   const [society, setSociety] = useState<Society | null>(null);
   const [error, setError] = useState<unknown>(null);
   const contacts = useLoad<EmergencyContact[]>(membership ? `${base}/emergency-contacts` : '');
@@ -141,7 +146,7 @@ export function SocietyOverviewPage() {
               <dt>Address</dt><dd>{society.address}</dd>
               <dt>Registration</dt><dd>{society.registration_details ?? '—'}</dd>
               <dt>Added</dt><dd>{formatDate(society.created_at)}</dd>
-              <dt>Your role</dt><dd>{viewer ? 'Group manager (view only)' : roles.map((r) => ROLE_NAMES[r]).join(', ')}</dd>
+              <dt>Your role</dt><dd>{[...(headOf ? [`Head of ${headOf.name}`] : []), ...roles.filter((r) => !(headOf && r === 'society_admin')).map((r) => ROLE_NAMES[r])].join(', ')}</dd>
             </dl>
           </section>
           {(society.rules || (contacts.data?.length ?? 0) > 0) && (

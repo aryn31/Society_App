@@ -24,9 +24,6 @@ export class OperationsController {
 
   private async actor(societyId: string, user: Principal): Promise<Actor> {
     const roles = await this.memberships.rolesOf(societyId, user.userId);
-    if (roles.length === 0 && await this.memberships.isGroupViewer(societyId, user.userId)) {
-      return { userId: user.userId, manager: true, readOnly: true };
-    }
     return { userId: user.userId, manager: roles.includes('society_admin') || roles.includes('committee') };
   }
 
@@ -97,8 +94,7 @@ export class OperationsController {
   @Get('notices') @RequirePermission('society.read')
   async listNotices(@Param('societyId') societyId: string, @Query() page: PageQuery, @CurrentUser() user: Principal) {
     const roles = await this.memberships.rolesOf(societyId, user.userId);
-    const manager = roles.includes('society_admin') || roles.includes('committee')
-      || (roles.length === 0 && await this.memberships.isGroupViewer(societyId, user.userId));
+    const manager = roles.includes('society_admin') || roles.includes('committee');
     return this.notices.list(societyId, { userId: user.userId, email: user.email, roles, manager }, page);
   }
 

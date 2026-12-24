@@ -9,7 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { isUUID } from 'class-validator';
 import type { AuthedRequest } from '../auth/index.js';
 import { MembershipsService } from './memberships.service.js';
-import { can, groupViewCan, type Permission } from './permissions.js';
+import { can, type Permission } from './permissions.js';
 
 const PERMISSION = 'access:permission';
 export const RequirePermission = (permission: Permission) => SetMetadata(PERMISSION, permission);
@@ -38,12 +38,8 @@ export class SocietyGuard implements CanActivate {
     if (!permission || typeof societyId !== 'string' || !isUUID(societyId)) throw denied;
     const roles = await this.memberships.rolesOf(societyId, request.principal.userId);
     const reads = request.method === 'GET' || request.method === 'HEAD';
-    if (!can(roles, permission)) {
-      // A manager of the society's group may look, never change anything.
-      const looking = roles.length === 0 && reads && groupViewCan(permission)
-        && (await this.memberships.isGroupViewer(societyId, request.principal.userId));
-      if (!looking) throw denied;
-    }
+    // The manager of the society's group already holds the admin role here (see MembershipsService.rolesOf).
+    if (!can(roles, permission)) throw denied;
     // A lapsed subscription limits the society, not the platform owner's tools.
     const status = await this.memberships.societyStatus(societyId);
     if (status === 'suspended') {

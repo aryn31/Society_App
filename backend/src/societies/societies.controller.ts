@@ -3,7 +3,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, PlatformGuard, type Principal } from '../auth/index.js';
 import { PageQuery } from '../common/page.dto.js';
-import { AuditQuery, CreateSocietyDto, GroupDto, GroupManagerDto, SetGroupDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
+import { GroupHeadService } from './group-head.service.js';
+import { AuditQuery, CreateSocietyDto, GroupAdminDto, GroupDto, GroupSocietyDto, GroupManagerDto, SetGroupDto, SubscribeDto, UpdateSocietyDto } from './societies.dto.js';
 import { SocietiesService } from './societies.service.js';
 
 @ApiTags('me')
@@ -20,6 +21,44 @@ export class MeController {
   @Get('groups/:groupId')
   group(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
     return this.societies.groupOverview(groupId, user);
+  }
+}
+
+/** What the head of a group does for the group. Each call is checked against the group the caller manages. */
+@ApiTags('me')
+@ApiBearerAuth()
+@Controller('me/groups/:groupId')
+export class GroupHeadController {
+  constructor(private readonly head: GroupHeadService) {}
+
+  @Post('societies')
+  addSociety(@Param('groupId', ParseUUIDPipe) groupId: string, @Body() body: GroupSocietyDto, @CurrentUser() user: Principal) {
+    return this.head.createSociety(groupId, body, user);
+  }
+
+  @Get('admins')
+  admins(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
+    return this.head.admins(groupId, user);
+  }
+
+  @Post('societies/:societyId/admins')
+  inviteAdmin(@Param('groupId', ParseUUIDPipe) groupId: string, @Param('societyId', ParseUUIDPipe) societyId: string, @Body() body: GroupAdminDto, @CurrentUser() user: Principal) {
+    return this.head.inviteAdmin(groupId, societyId, body, user);
+  }
+
+  @Delete('societies/:societyId/admins/:membershipId') @HttpCode(204)
+  async removeAdmin(@Param('groupId', ParseUUIDPipe) groupId: string, @Param('societyId', ParseUUIDPipe) societyId: string, @Param('membershipId', ParseUUIDPipe) membershipId: string, @CurrentUser() user: Principal) {
+    await this.head.removeAdmin(groupId, societyId, membershipId, user);
+  }
+
+  @Get('audit-log')
+  activity(@Param('groupId', ParseUUIDPipe) groupId: string, @Query() query: AuditQuery, @CurrentUser() user: Principal) {
+    return this.head.activity(groupId, query, query, user);
+  }
+
+  @Get('audit-log/filters')
+  activityFilters(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() user: Principal) {
+    return this.head.activityFilters(groupId, user);
   }
 }
 

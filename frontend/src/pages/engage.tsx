@@ -9,7 +9,7 @@ export function EventsPage() {
 }
 
 function Events() {
-  const { base, managesEvents, viewer } = useSociety();
+  const { base, managesEvents } = useSociety();
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const list = usePaged<SocietyEvent>(`${base}/events?when=${when}`);
   const [adding, setAdding] = useState(false);
@@ -59,7 +59,7 @@ function Events() {
             <p className="muted">{formatDateTime(e.starts_at)}{e.ends_at ? ` to ${formatDateTime(e.ends_at)}` : ''}{e.location ? ` · ${e.location}` : ''}</p>
             {e.description && <p>{e.description}</p>}
             <p>{e.seats_taken} going{e.capacity ? ` of ${e.capacity}` : ''}{going ? ` · you are going${e.my_guests ? ` with ${e.my_guests} guest${e.my_guests > 1 ? 's' : ''}` : ''}` : ''}</p>
-            {!viewer && when === 'upcoming' && !e.cancelled_at && (
+            {when === 'upcoming' && !e.cancelled_at && (
               <form className="inline" onSubmit={(ev) => {
                 ev.preventDefault();
                 const guests = Number(new FormData(ev.currentTarget).get('guests') || 0);

@@ -100,3 +100,29 @@ export class GroupManagerDto {
   @ApiProperty() @Email() @IsEmail()
   email: string;
 }
+
+/** A society made by the head of a group. It joins that group; plans and billing stay with the platform. */
+export class GroupSocietyDto {
+  @ApiProperty() @Trim() @IsString() @Length(1, 160)
+  name: string;
+
+  @ApiProperty() @Trim() @IsString() @Length(1, 500)
+  address: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(500)
+  registrationDetails?: string;
+
+  @ApiProperty() @Email() @IsEmail()
+  adminEmail: string;
+
+  @ApiProperty() @Trim() @IsString() @Length(1, 120)
+  adminName: string;
+}
+
+export class GroupAdminDto {
+  @ApiProperty() @Email() @IsEmail()
+  email: string;
+
+  @ApiProperty() @Trim() @IsString() @Length(1, 120)
+  name: string;
+}

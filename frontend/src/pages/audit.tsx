@@ -125,6 +125,7 @@ export function AuditTable({ path, kind }: { path: string; kind?: 'admin' | 'oth
         empty={active ? 'Nothing matches these filters.' : 'Nothing recorded yet.'}
         columns={[
           ['When', (e) => formatDateTime(e.created_at)],
+          ...(list.rows?.some((e) => e.society_name) ? [['Society', (e: AuditEntry) => e.society_name ?? '—'] as [string, (e: AuditEntry) => React.ReactNode]] : []),
           ['Who', (e) => e.actor_name ?? '—'],
           ['Action', (e) => <span className="chip">{actionName(e.action)}</span>],
           ['Details', (e) => describe(e.detail)],

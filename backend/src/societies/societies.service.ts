@@ -24,13 +24,14 @@ export class SocietiesService {
   ) {}
 
   /** Creates the society and its first admin invitation together. */
-  async create(input: CreateSocietyDto, actorUserId: string) {
+  async create(input: Omit<CreateSocietyDto, 'planId'> & { planId?: string }, actorUserId: string, groupId?: string) {
     const { societyId, token } = await this.db.run({ platform: true }, async (tx) => {
       const { id } = await tx.insertInto('society')
         .values({
           name: input.name,
           address: input.address,
           registration_details: input.registrationDetails ?? null,
+          ...(groupId && { group_id: groupId }),
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -40,7 +41,7 @@ export class SocietiesService {
         action: 'society.created',
         entityType: 'society',
         entityId: id,
-        detail: { name: input.name },
+        detail: { name: input.name, ...(groupId && { groupId }) },
       });
       if (input.planId) await this.plans.subscribe(tx, id, input.planId, undefined, actorUserId);
       const invitation = await this.invitations.create(tx, {
@@ -243,7 +244,7 @@ export class SocietiesService {
         .innerJoin('society_group', 'society_group.id', 'group_manager.group_id')
         .select(['society_group.id', 'society_group.name']).where('group_manager.user_id', '=', principal.userId)
         .orderBy('society_group.name').execute();
-      // The societies a group manager may look into (read-only).
+      // The societies a group manager heads: they hold the admin role in each.
       const grouped = groups.length
         ? await tx.selectFrom('society').select(['id', 'name', 'status', 'group_id'])
           .where('group_id', 'in', groups.map((g) => g.id)).orderBy('name').execute()

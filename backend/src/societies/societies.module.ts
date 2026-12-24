@@ -4,12 +4,13 @@ import { AuditModule } from '../audit/index.js';
 import { AuthModule } from '../auth/index.js';
 import { PlansModule } from '../plans/index.js';
 import { PropertyModule } from '../property/index.js';
-import { MeController, PlatformController, SocietyController } from './societies.controller.js';
+import { GroupHeadService } from './group-head.service.js';
+import { GroupHeadController, MeController, PlatformController, SocietyController } from './societies.controller.js';
 import { SocietiesService } from './societies.service.js';
 
 @Module({
   imports: [AccessModule, AuditModule, AuthModule, PlansModule, PropertyModule],
-  controllers: [MeController, PlatformController, SocietyController],
-  providers: [SocietiesService],
+  controllers: [MeController, GroupHeadController, PlatformController, SocietyController],
+  providers: [SocietiesService, GroupHeadService],
 })
 export class SocietiesModule {}

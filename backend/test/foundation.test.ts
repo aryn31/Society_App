@@ -31,7 +31,9 @@ afterAll(() => h?.app.close());
 describe('tenant isolation', () => {
   // Built from the API description, so new society routes are covered automatically.
   it('refuses another society on every society route', async () => {
-    const paths = Object.entries(openApiDocument(h.app).paths).filter(([p]) => p.includes('{societyId}') && !p.startsWith('/v1/platform/'));
+    const paths = Object.entries(openApiDocument(h.app).paths).filter(([p]) => p.includes('{societyId}') && !p.startsWith('/v1/platform/')
+      // Routes of a group's head are checked against the group, and answer 404 to anyone else (see community.test.ts).
+      && !p.startsWith('/v1/me/groups/'));
     expect(paths.length).toBeGreaterThan(0);
     for (const [path, operations] of paths) {
       for (const method of Object.keys(operations) as ('get' | 'post' | 'patch' | 'put' | 'delete')[]) {
