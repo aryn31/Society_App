@@ -1,11 +1,11 @@
-import { Building2, DoorClosed, DoorOpen, Home, IndianRupee, MailPlus, MapPin, MessageSquareWarning, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { Building2, Check, DoorClosed, DoorOpen, Home, IndianRupee, MailPlus, MapPin, MessageSquareWarning, PartyPopper, Receipt, ShieldCheck, UserPlus, Users, Wallet, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import countryside from '../assets/countryside.jpg';
 import { useSession } from '../session';
 import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society, type EmergencyContact } from '../types';
-import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, formatMoney, monthFull, monthLabel, Person, Select, Skeleton, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTabs } from './audit';
 import { Layout, type NavGroup, type NavItem } from './layout';
 
@@ -134,8 +134,15 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   );
 }
 
+const dayPart = () => {
+  const hour = new Date().getHours();
+  return { hello: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening' };
+};
+
 export function SocietyOverviewPage() {
   const { base, path, roles, membership, isAdmin, seesMembers, headOf } = useSociety();
+  const { me } = useSession();
+  const dash = useLoad<SocietyDashboard>(seesMembers ? `${base}/dashboard` : '');
   const [society, setSociety] = useState<Society | null>(null);
   const [error, setError] = useState<unknown>(null);
   const contacts = useLoad<EmergencyContact[]>(membership ? `${base}/emergency-contacts` : '');
@@ -153,6 +160,11 @@ export function SocietyOverviewPage() {
 
   return (
     <SocietyLayout>
+      <div className="greeting">
+        <h1>{dayPart().hello}{me ? `, ${me.name.split(' ')[0]}` : ''} <span className="wave" aria-hidden="true">👋</span></h1>
+        <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      </div>
+      {seesMembers && dash.data && <Attention d={dash.data} path={path} />}
       <div className="hero" style={{ backgroundImage: `url(${countryside})` }}>
         <div>
           {society && <Badge value={society.status} />}
@@ -162,7 +174,7 @@ export function SocietyOverviewPage() {
       </div>
       <ErrorNote error={error} />
       {!society && !error && <p className="muted">Loading…</p>}
-      {seesMembers && <Dashboard key={`d${base}`} base={base} path={path} />}
+      {seesMembers && <Dashboard key={`d${base}`} d={dash.data} error={dash.error} path={path} />}
       {seesMembers && <Numbers key={base} base={base} isAdmin={isAdmin} />}
       {society && (
         <div className="columns">
@@ -194,10 +206,34 @@ export function SocietyOverviewPage() {
   );
 }
 
-function Dashboard({ base, path }: { base: string; path: string }) {
-  const { data: d, error } = useLoad<SocietyDashboard>(`${base}/dashboard`);
+/** What is waiting for someone to act, as coloured chips that lead to the right page. All clear when nothing is. */
+function Attention({ d, path }: { d: SocietyDashboard; path: string }) {
+  const chips: { n: number; text: string; to: string; tone: string; icon: ReactNode }[] = [
+    { n: d.complaints.open + d.complaints.in_progress, text: 'open complaints', to: `${path}/complaints`, tone: 'rose', icon: <MessageSquareWarning size={16} /> },
+    { n: d.pendingJoinRequests, text: 'people waiting to join', to: `${path}/requests`, tone: 'teal', icon: <UserPlus size={16} /> },
+    { n: d.attention.bookingsPending, text: 'bookings to approve', to: `${path}/clubhouse`, tone: 'saffron', icon: <PartyPopper size={16} /> },
+    { n: d.attention.billsOverdue, text: 'overdue bills', to: `${path}/billing`, tone: 'green', icon: <Receipt size={16} /> },
+    { n: d.attention.jobsOverdue, text: 'overdue maintenance jobs', to: `${path}/maintenance`, tone: 'blue', icon: <Wrench size={16} /> },
+  ].filter((c) => c.n > 0);
+  return (
+    <section className="attention" aria-label="Needs your attention">
+      {chips.length === 0 ? (
+        <span className="attn clear"><Check size={16} aria-hidden="true" />All clear. Nothing is waiting for you.</span>
+      ) : (
+        <>
+          <h2>Needs your attention</h2>
+          {chips.map((c) => (
+            <Link key={c.to} to={c.to} className={`attn ${c.tone}`}>{c.icon}<strong>{c.n}</strong> {c.text}</Link>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Dashboard({ d, error, path }: { d?: SocietyDashboard; error: unknown; path: string }) {
   if (error) return <ErrorNote error={error} />;
-  if (!d) return null;
+  if (!d) return <div className="stats"><Skeleton rows={1} height="4.2rem" /><Skeleton rows={1} height="4.2rem" /></div>;
   const collectedPct = d.month.billedPaise ? Math.round((d.month.collectedPaise / d.month.billedPaise) * 100) : 0;
   return (
     <>
@@ -216,7 +252,7 @@ function Dashboard({ base, path }: { base: string; path: string }) {
       <div className="columns">
         <section className="card">
           <h2>Collection, last six months</h2>
-          <BarChart labels={['Billed', 'Collected']} data={d.trend.map((t) => ({ label: monthLabel(t.period), a: t.billedPaise, b: t.collectedPaise }))} />
+          <BarChart labels={['Billed', 'Collected']} data={d.trend.map((t) => ({ label: monthLabel(t.period), full: monthFull(t.period), a: t.billedPaise, b: t.collectedPaise }))} />
         </section>
         <section className="card">
           <h2>Coming up</h2>

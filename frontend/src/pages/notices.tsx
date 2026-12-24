@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { ROLE_NAMES, NOTICE_NAMES, type FlatRow, type NoticeRow, type Role, type Tower } from '../types';
-import { ConfirmButton, ErrorNote, Field, Form, formatDateTime, Select, useLoad, usePaged } from '../ui';
+import { Megaphone } from 'lucide-react';
+import { ConfirmButton, Empty, ErrorNote, Field, Form, formatDateTime, Select, useLoad, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 export function NoticesPage() {
@@ -68,7 +69,7 @@ function Notices() {
         </div>
       )}
       <ErrorNote error={list.error} />
-      {list.rows?.length === 0 && <div className="card"><p className="muted">No notices yet.</p></div>}
+      {list.rows?.length === 0 && <div className="card"><Empty icon={Megaphone} emoji="📣" title="No notices yet" hint="Announcements, circulars and water or power updates will show here." /></div>}
       {list.rows?.map((n) => (
         <article key={n.id} className="card spaced-card">
           <div className="toolbar">

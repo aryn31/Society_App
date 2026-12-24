@@ -3,7 +3,7 @@ import {
   DoorOpen, ShieldCheck, CalendarDays, Vote, FileText, Store, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../session';
 import { Brand, Person } from '../ui';
@@ -21,6 +21,31 @@ function Icon({ name }: { name: string }) {
   const Glyph = ICONS[name] ?? Wallet;
   return <Glyph size={18} aria-hidden="true" />;
 }
+
+/** Each menu section has its own colour and icon, so you can tell where you are at a glance. */
+const TONES: Record<string, { color: string; soft: string; icon: LucideIcon }> = {
+  'People & property': { color: '#0f6e78', soft: '#e1f1f0', icon: Building2 },
+  Money: { color: '#2e8a58', soft: '#e3f3ea', icon: Wallet },
+  Operations: { color: '#3a72b3', soft: '#e4edf8', icon: Wrench },
+  'Safety & gate': { color: '#c4493f', soft: '#fbe8e5', icon: ShieldCheck },
+  Community: { color: '#cf7a1d', soft: '#fdeed9', icon: Megaphone },
+  Neighbours: { color: '#86559f', soft: '#f0e7f5', icon: Store },
+  'My home': { color: '#9c6733', soft: '#f6ebdd', icon: Home },
+  Admin: { color: '#5a6674', soft: '#ebeef1', icon: Settings },
+};
+/** One emoji per page. It sits beside the title and again, large and faint, behind the title band. */
+const EMOJI: Record<string, string> = {
+  Property: '🏢', Members: '👥', 'Join requests': '🙋', Directory: '📇', Vehicles: '🚗', Billing: '💰', Accounts: '📒',
+  Maintenance: '🔧', 'Staff & Vendors': '🧑‍🔧', Gate: '🚪', Parking: '🅿️', Blacklist: '🚫', 'Emergency contacts': '🚨',
+  Notices: '📣', Complaints: '📝', Events: '🎉', Polls: '🗳️', Documents: '📄', Bookings: '🏛️', Neighbours: '🛍️',
+  'My flat': '🏠', 'My visitors': '🤝', Support: '🛟', Settings: '⚙️', 'Audit logs': '🔍', 'Guard desk': '🛡️',
+  Notifications: '🔔', Dashboard: '📊', Societies: '🏘️', Groups: '🌐', Plans: '🏷️', 'Audit log': '🔍',
+};
+const toneStyle = (title?: string, emoji?: string): CSSProperties | undefined => {
+  const t = title ? TONES[title] : undefined;
+  if (!t && !emoji) return undefined;
+  return { ...(t && { '--tone': t.color, '--tone-soft': t.soft }), ...(emoji && { '--emoji': `"${emoji}"` }) } as CSSProperties;
+};
 
 /** A menu entry: where it goes, its label, and other paths that also count as being on it. */
 export type NavItem = [to: string, label: string, also?: string[]];
@@ -52,18 +77,21 @@ function NavSection({ group, badges }: { group: NavGroup; badges?: Record<string
   };
   const id = `nav-${group.title.replace(/\W+/g, '-').toLowerCase()}`;
   return (
-    <div className="nav-group">
+    <div className="nav-group" style={toneStyle(group.title)}>
       <button type="button" className="nav-group-head" aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <i className="dot" aria-hidden="true" />
         <span>{group.title}</span>
         {!open && count > 0 && <span className="pill">{count}</span>}
         <ChevronDown size={14} aria-hidden="true" className={open ? 'open' : ''} />
       </button>
-      <div id={id} className="nav-group-items" hidden={!open}>
-        {group.items.map((item) => (
-          <Link key={item[0]} to={item[0]} className={onItem(pathname, item) ? 'active' : undefined} aria-current={onItem(pathname, item) ? 'page' : undefined}>
-            <Icon name={item[1]} />{item[1]}{badges?.[item[1]] ? <span className="pill">{badges[item[1]]}</span> : null}
-          </Link>
-        ))}
+      <div id={id} className={`nav-collapse${open ? ' open' : ''}`}>
+        <div className="nav-group-items">
+          {group.items.map((item) => (
+            <Link key={item[0]} to={item[0]} className={onItem(pathname, item) ? 'active' : undefined} aria-current={onItem(pathname, item) ? 'page' : undefined}>
+              <Icon name={item[1]} />{item[1]}{badges?.[item[1]] ? <span className="pill">{badges[item[1]]}</span> : null}
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -81,6 +109,10 @@ export function Layout(props: {
   children: ReactNode;
 }) {
   const { me, signOut } = useSession();
+  const { pathname } = useLocation();
+  const section = props.groups?.find((g) => g.items.some((item) => onItem(pathname, item)));
+  const entry = section?.items.find((item) => onItem(pathname, item));
+  const Chip = section ? TONES[section.title]?.icon : undefined;
   const areas = (me?.societies.length ?? 0) + (me?.groups.length ?? 0) + (me?.platformOwner ? 1 : 0);
   return (
     <div className={`shell ${props.area}`}>
@@ -107,7 +139,14 @@ export function Layout(props: {
           </div>
         </div>
       </aside>
-      <main><div className="content">{props.children}</div></main>
+      <main style={toneStyle(section?.title, EMOJI[entry?.[1] ?? props.links.find(([to]) => to === pathname)?.[1] ?? ''])}>
+        <div className="content">
+          {section && entry && Chip && (
+            <p className="crumb"><span className="crumb-icon"><Chip size={15} aria-hidden="true" /></span>{section.title}{entry[1] !== section.title && <><span className="sep">/</span><strong>{entry[1]}</strong></>}</p>
+          )}
+          {props.children}
+        </div>
+      </main>
     </div>
   );
 }

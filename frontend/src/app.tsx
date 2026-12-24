@@ -28,7 +28,7 @@ import { FlatPage, MyFlatPage, PropertyPage } from './pages/property';
 import { RequestsPage, SettingsPage } from './pages/settings';
 import { MembersPage, SocietyAuditPage, SocietyOverviewPage } from './pages/society';
 import { SessionProvider, useSession } from './session';
-import { Brand, useLoad } from './ui';
+import { Brand, Toasts, useLoad } from './ui';
 
 function SignedIn({ children }: { children: ReactNode }) {
   const { me, loading, error, reload, signOut } = useSession();
@@ -87,6 +87,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionProvider>
+        <Toasts />
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

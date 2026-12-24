@@ -1,5 +1,5 @@
-import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Building2, Check } from 'lucide-react';
+import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { BarChart3, Building2, Check, Inbox, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { api, ApiError } from './api';
 
@@ -8,6 +8,21 @@ export const formatDate = (value: string) =>
 
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Nothing here yet: an icon, a kind sentence, and (optionally) the next step. Takes the colour of its section. */
+export function Empty(props: { icon?: LucideIcon; emoji?: string; title: string; hint?: string; children?: ReactNode }) {
+  const Glyph = props.icon ?? Inbox;
+  return (
+    <div className="empty">
+      {props.emoji
+        ? <span className="empty-emoji" aria-hidden="true">{props.emoji}</span>
+        : <span className="empty-icon"><Glyph size={24} aria-hidden="true" /></span>}
+      <strong>{props.title}</strong>
+      {props.hint && <p>{props.hint}</p>}
+      {props.children}
+    </div>
+  );
+}
 
 export const Logo = () => (
   <span className="logo" aria-hidden="true"><Building2 size={18} /></span>
@@ -21,20 +36,49 @@ export const Brand = ({ className = '' }) => (
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
 
+/** The same person always gets the same colour, so a list of people is easy to scan. */
+const AVATARS = [['#fdefd8', '#a8620c'], ['#e1f1f0', '#0f6e78'], ['#e3f3ea', '#2e8a58'], ['#fbe8e5', '#b8453c'], ['#f0e7f5', '#7a4a93'], ['#e4edf8', '#3a72b3']] as const;
+export const avatarColors = (name: string) => {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const [bg, fg] = AVATARS[hash % AVATARS.length]!;
+  return { background: bg, color: fg };
+};
+
 export function Person({ name, sub }: { name: string; sub?: string }) {
   return (
     <span className="person">
-      <span className="avatar" aria-hidden="true">{initials(name)}</span>
+      <span className="avatar" style={avatarColors(name)} aria-hidden="true">{initials(name)}</span>
       <span><strong>{name}</strong>{sub && <small>{sub}</small>}</span>
     </span>
   );
+}
+
+const reducedMotion = () => typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A whole number that counts up to its value when it appears, unless the person asked for less motion. */
+function CountUp({ to }: { to: number }) {
+  const [shown, setShown] = useState(() => (reducedMotion() ? to : 0));
+  useEffect(() => {
+    if (reducedMotion()) { setShown(to); return; }
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 700);
+      setShown(Math.round(to * (1 - (1 - p) ** 3)));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [to]);
+  return <>{shown}</>;
 }
 
 export function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
   return (
     <div className="card stat">
       <span className="stat-icon" aria-hidden="true">{icon}</span>
-      <span><small>{label}</small><strong>{value}</strong></span>
+      <span><small>{label}</small><strong>{typeof value === 'number' && Number.isInteger(value) ? <CountUp to={value} /> : value}</strong></span>
     </div>
   );
 }
@@ -50,6 +94,15 @@ export function ErrorNote({ error }: { error: unknown }) {
   );
 }
 
+/** Grey placeholder shapes while something loads, so the page does not jump when it arrives. */
+export function Skeleton({ rows = 3, height = '1.1rem' }: { rows?: number; height?: string }) {
+  return (
+    <div className="skeleton-list" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => <span key={i} className="skeleton" style={{ height, width: `${92 - (i % 3) * 14}%` }} />)}
+    </div>
+  );
+}
+
 export const Badge = ({ value }: { value: string }) => <span className={`badge ${value}`}>{value}</span>;
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -61,10 +114,85 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-/** Submits once at a time and shows the failure next to the form. */
+// --- Small messages that confirm something worked ---------------------------------------------------
+
+interface ToastItem { id: number; text: string; celebrate: boolean }
+const toastListeners = new Set<(items: ToastItem[]) => void>();
+let toastItems: ToastItem[] = [];
+let toastId = 0;
+
+/** Good news worth a little confetti: something was created, started, joined or voted on. */
+const CELEBRATE = /created|started|going|posted|published|vote recorded/i;
+
+/** Shows a short "it worked" message in the corner for a few seconds. Happy news gets a burst of confetti. */
+export function toast(text: string, options: { celebrate?: boolean } = {}) {
+  const item = { id: ++toastId, text, celebrate: options.celebrate ?? CELEBRATE.test(text) };
+  toastItems = [...toastItems, item];
+  toastListeners.forEach((l) => l(toastItems));
+  window.setTimeout(() => {
+    toastItems = toastItems.filter((t) => t.id !== item.id);
+    toastListeners.forEach((l) => l(toastItems));
+  }, 3500);
+}
+
+const CONFETTI = ['🎉', '✨', '🎊', '⭐', '💫', '🌟'];
+/** Pieces that fly out from the message. Each toast gets its own spread, the same on every render. */
+function Confetti({ seed }: { seed: number }) {
+  const pieces = Array.from({ length: 12 }, (_, i) => {
+    const turn = (i / 12) * Math.PI * 2 + ((seed * 7 + i * 13) % 10) / 20;
+    const far = 46 + ((seed * 11 + i * 17) % 38);
+    return { e: CONFETTI[i % CONFETTI.length]!, x: Math.round(Math.cos(turn) * far), y: Math.round(Math.sin(turn) * far * 0.8 - 14), r: ((seed + i * 53) % 90) - 45, d: (i % 4) * 40 };
+  });
+  return (
+    <span className="confetti" aria-hidden="true">
+      {pieces.map((p, i) => <i key={i} style={{ '--x': `${p.x}px`, '--y': `${p.y}px`, '--r': `${p.r}deg`, animationDelay: `${p.d}ms` } as CSSProperties}>{p.e}</i>)}
+    </span>
+  );
+}
+
+/** Mounted once at the top of the app. */
+export function Toasts() {
+  const [items, setItems] = useState<ToastItem[]>(toastItems);
+  useEffect(() => {
+    toastListeners.add(setItems);
+    return () => { toastListeners.delete(setItems); };
+  }, []);
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {items.map((t) => (
+        <div key={t.id} className="toast"><Check size={16} aria-hidden="true" />{t.text}{t.celebrate && <Confetti seed={t.id} />}</div>
+      ))}
+    </div>
+  );
+}
+
+const QUIET = new Set(['Sign in', 'Send reset link', 'Email me a code', 'Accept invitation', 'Save password', 'Check vehicle', 'Check in', 'Pay another amount']);
+/** "Add tower" becomes "Tower added", "Save changes" becomes "Saved". */
+const doneText = (label: string): string => {
+  const [verb, ...rest] = label.split(' ');
+  const thing = rest.join(' ');
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (verb === 'Add' || verb === 'Create' || verb === 'Send' || verb === 'Register' || verb === 'Record') {
+    const past = { Add: 'added', Create: 'created', Send: 'sent', Register: 'registered', Record: 'recorded' }[verb];
+    return thing ? `${cap(thing)} ${past}` : 'Added';
+  }
+  if (verb === 'Save') return 'Saved';
+  if (verb === 'Post') return 'Posted';
+  if (verb === 'Publish') return 'Published';
+  if (verb === 'Reply') return 'Reply sent';
+  if (verb === 'Resolve') return 'Resolved';
+  if (verb === 'Start') return thing ? `${cap(thing)} started` : 'Started';
+  if (verb === 'Ask') return 'The flat has been asked';
+  return 'Done';
+};
+
+/** Submits once at a time and shows the failure next to the form; a short message confirms it worked. */
+
 export function Form(props: {
   submit: (data: Record<string, string>, form: HTMLFormElement) => Promise<void>;
   button: string;
+  /** What the confirmation says. Defaults to one made from the button's label. */
+  success?: string;
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
@@ -76,6 +204,7 @@ export function Form(props: {
     setError(null);
     try {
       await props.submit(Object.fromEntries(new FormData(form)) as Record<string, string>, form);
+      if (props.success || !QUIET.has(props.button)) toast(props.success ?? doneText(props.button));
     } catch (cause) {
       setError(cause);
     } finally {
@@ -102,6 +231,7 @@ export function ConfirmButton({ label, confirm, run }: { label: string; confirm:
     setError(null);
     try {
       await run();
+      toast('Done');
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -179,17 +309,17 @@ export function Table<T extends { id: string }>(props: {
   return (
     <div className="card">
       <ErrorNote error={error} />
-      {!rows && !error && <p className="muted">Loading…</p>}
-      {rows?.length === 0 && <p className="muted">{props.empty}</p>}
+      {!rows && !error && <Skeleton rows={4} height="1.6rem" />}
+      {rows?.length === 0 && <Empty emoji="📭" title={props.empty} />}
       {rows && rows.length > 0 && (
         <div className="scroll">
-          <table>
+          <table className="stack">
             <thead>
               <tr>{props.columns.map(([title]) => <th key={title}>{title}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id}>{props.columns.map(([title, cell]) => <td key={title}>{cell(row)}</td>)}</tr>
+                <tr key={row.id}>{props.columns.map(([title, cell]) => <td key={title} data-label={title}>{cell(row)}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -205,37 +335,133 @@ export function Table<T extends { id: string }>(props: {
   );
 }
 
-/** Paired bars per period: what was billed, and what came in. */
-export function BarChart({ data, labels }: { data: { label: string; a: number; b?: number }[]; labels: [string, string?] }) {
-  const max = Math.max(1, ...data.flatMap((d) => [d.a, d.b ?? 0]));
-  const W = 560, H = 160, pad = 24, slot = (W - pad) / data.length;
+/** "₹12.5L", "₹40k": short enough for an axis. Amounts are in paise. */
+export const compactMoney = (paise: number): string => {
+  const rupees = paise / 100;
+  const trim = (n: number) => String(Number(n.toFixed(1)));
+  if (rupees >= 1e7) return `₹${trim(rupees / 1e7)}Cr`;
+  if (rupees >= 1e5) return `₹${trim(rupees / 1e5)}L`;
+  if (rupees >= 1e3) return `₹${trim(rupees / 1e3)}k`;
+  return `₹${Math.round(rupees)}`;
+};
+
+/** The top of the axis and the gap between its lines, chosen so the numbers on it are round. */
+const niceScale = (max: number, lines = 4) => {
+  const raw = max / lines;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((m) => m >= raw)!;
+  return { step, top: step * Math.ceil(max / step) };
+};
+
+/** A bar with a rounded top and a flat bottom. */
+const barPath = (x: number, y: number, w: number, h: number) => {
+  const r = Math.min(6, w / 2, h);
+  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+};
+
+export interface ChartPoint { label: string; /** Shown in the tooltip, such as "October 2026". */ full?: string; a: number; b?: number }
+
+/**
+ * Bars per period: one series, or two side by side (what was billed, and what came in). Money in paise.
+ * It measures the space it is given, so text stays readable on a phone, and the details show on hover or focus.
+ */
+export function BarChart({ data, labels }: { data: ChartPoint[]; labels: [string, string?] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(560);
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(([entry]) => setWidth(Math.max(260, Math.floor(entry!.contentRect.width))));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const two = data.some((d) => d.b !== undefined);
+  const max = Math.max(0, ...data.flatMap((d) => [d.a, d.b ?? 0]));
+  if (max === 0) {
+    return <Empty icon={BarChart3} title="Nothing to chart yet" hint="The bars appear once the first bills are issued." />;
+  }
+
+  const H = 232, top = 16, bottom = 32, left = 52, right = 8;
+  const plotW = width - left - right, plotH = H - top - bottom;
+  const { step, top: ceiling } = niceScale(max);
+  const ticks = Array.from({ length: Math.round(ceiling / step) + 1 }, (_, i) => i * step);
+  const y = (v: number) => top + plotH - (v / ceiling) * plotH;
+  const slot = plotW / data.length;
+  const barW = Math.min(34, slot * (two ? 0.3 : 0.46));
+  const gap = 5;
+  const groupW = two ? barW * 2 + gap : barW;
+  const colors = { a: two ? 'var(--bar-billed)' : 'var(--accent)', b: 'var(--accent)' };
+
+  const totalA = data.reduce((n, d) => n + d.a, 0);
+  const totalB = data.reduce((n, d) => n + (d.b ?? 0), 0);
+  const rate = (a: number, b: number) => (a > 0 ? Math.round((b / a) * 100) : null);
+  const overall = two ? rate(totalA, totalB) : null;
+  const tip = hover === null ? null : data[hover]!;
+  const tipRate = tip && two ? rate(tip.a, tip.b ?? 0) : null;
+  const tipLeft = hover === null ? 0 : Math.min(width - 84, Math.max(84, left + (hover + 0.5) * slot));
+  const tipTop = tip ? Math.max(86, y(Math.max(tip.a, tip.b ?? 0)) - 10) : 0;
+
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label={`${labels[0]}${labels[1] ? ` and ${labels[1]}` : ''} by month`}>
-        <line x1={pad} x2={W} y1={H} y2={H} stroke="var(--line)" />
-        {data.map((d, i) => {
-          const x = pad + i * slot;
-          const bar = (v: number, dx: number, fill: string, name: string) => (
-            <rect x={x + dx} y={H - (v / max) * (H - 10)} width={slot * 0.3} height={(v / max) * (H - 10)} rx={3} fill={fill}>
-              <title>{`${d.label} · ${name}: ${formatMoney(v)}`}</title>
-            </rect>
-          );
-          return (
-            <g key={d.label}>
-              {d.b !== undefined && bar(d.b, slot * 0.14, 'var(--accent)', labels[1] ?? '')}
-              {bar(d.a, d.b !== undefined ? slot * 0.46 : slot * 0.3, d.b !== undefined ? '#d4d4cd' : 'var(--accent)', labels[0])}
-              <text x={x + slot * 0.4} y={H + 16} textAnchor="middle" fontSize="11" fill="var(--muted)">{d.label}</text>
+      {two && overall !== null && (
+        <p className="chart-summary"><strong>{overall}%</strong> collected<small>{compactMoney(totalB)} of {compactMoney(totalA)} billed</small></p>
+      )}
+      <div className="chart-plot" ref={box}>
+        <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} aria-hidden="true">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line className="chart-grid" x1={left} x2={width - right} y1={y(t)} y2={y(t)} />
+              <text className="chart-axis" x={left - 8} y={y(t) + 4} textAnchor="end">{t === 0 ? '₹0' : compactMoney(t)}</text>
             </g>
-          );
-        })}
-      </svg>
+          ))}
+          {data.map((d, i) => {
+            const x0 = left + i * slot + (slot - groupW) / 2;
+            const bar = (v: number, x: number, fill: string, k: number) => v > 0 && (
+              <path className="bar" d={barPath(x, y(v), barW, y(0) - y(v))} fill={fill} style={{ animationDelay: `${i * 60 + k * 40}ms` }} />
+            );
+            const last = i === data.length - 1;
+            return (
+              <g key={`${d.label}${i}`} className={hover === i ? 'chart-slot on' : 'chart-slot'}>
+                <rect className="slot-band" x={left + i * slot + 2} y={top} width={slot - 4} height={plotH} rx={8} />
+                {bar(d.a, x0, colors.a, 0)}
+                {two && bar(d.b ?? 0, x0 + barW + gap, colors.b, 1)}
+                <text className={`chart-month${last ? ' now' : ''}`} x={left + (i + 0.5) * slot} y={H - 10} textAnchor="middle">{d.label}</text>
+                <rect
+                  className="slot-hit" x={left + i * slot} y={top} width={slot} height={plotH + bottom} tabIndex={0}
+                  aria-label={`${d.full ?? d.label}: ${labels[0]} ${formatMoney(d.a)}${two ? `, ${labels[1]} ${formatMoney(d.b ?? 0)}` : ''}`}
+                  onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {tip && (
+          <div className="chart-tip" style={{ left: tipLeft, top: tipTop }} role="tooltip">
+            <strong>{tip.full ?? tip.label}</strong>
+            <span><i style={{ background: colors.a }} />{labels[0]}<b>{formatMoney(tip.a)}</b></span>
+            {two && <span><i style={{ background: colors.b }} />{labels[1]}<b>{formatMoney(tip.b ?? 0)}</b></span>}
+            {tipRate !== null && <em>{tipRate}% of what was billed</em>}
+          </div>
+        )}
+      </div>
       <figcaption>
-        {labels[1] && <span><i style={{ background: 'var(--accent)' }} />{labels[1]}</span>}
-        <span><i style={{ background: labels[1] ? '#d4d4cd' : 'var(--accent)' }} />{labels[0]}</span>
+        <span><i style={{ background: colors.a }} />{labels[0]}</span>
+        {two && labels[1] && <span><i style={{ background: colors.b }} />{labels[1]}</span>}
       </figcaption>
+      <table className="sr-only">
+        <caption>{labels[0]}{two ? ` and ${labels[1]}` : ''} by month</caption>
+        <thead><tr><th>Month</th><th>{labels[0]}</th>{two && <th>{labels[1]}</th>}</tr></thead>
+        <tbody>{data.map((d, i) => <tr key={i}><td>{d.full ?? d.label}</td><td>{formatMoney(d.a)}</td>{two && <td>{formatMoney(d.b ?? 0)}</td>}</tr>)}</tbody>
+      </table>
     </figure>
   );
 }
+
+/** "October 2026". */
+export const monthFull = (period: string) =>
+  new Date(`${period.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export const monthLabel = (period: string) =>
   new Date(`${period.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' });

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { DOC_CATEGORIES, LISTING_KINDS, type Listing, type LostFoundItem, type SocietyDocument } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, Select, usePaged } from '../ui';
+import { CircleHelp, FileText, Gift, KeyRound, PackageCheck, PackageSearch, Search, Store, Tag, Wrench, type LucideIcon } from 'lucide-react';
+import { avatarColors, Badge, ConfirmButton, Empty, ErrorNote, Field, Form, formatDate, formatMoney, initials, Select, usePaged } from '../ui';
 import { NeighbourTabs } from './sections';
 import { SocietyLayout, useSociety } from './society';
+
+const LISTING_ICONS: Record<keyof typeof LISTING_KINDS, LucideIcon> = { sale: Tag, rent: KeyRound, wanted: Search, service: Wrench, free: Gift };
 
 export function DocumentsPage() {
   return <SocietyLayout><Documents /></SocietyLayout>;
@@ -41,7 +44,13 @@ function Documents() {
           {Object.entries(DOC_CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
       </div>
-      {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">No documents.</p></div>}
+      {list.rows && list.rows.length === 0 && (
+        <div className="card">
+          <Empty icon={FileText} emoji="📄" title="No documents yet" hint={manages ? 'Share the rules, meeting minutes and forms. Add a link and everyone can find it here.' : 'Rules, minutes and forms will be listed here.'}>
+            {manages && <button className="primary" onClick={() => setAdding(true)}>Add a document</button>}
+          </Empty>
+        </div>
+      )}
       {(list.rows ?? []).map((d) => (
         <div className="card" key={d.id}>
           <h2><a href={d.url} target="_blank" rel="noopener noreferrer">{d.title}</a> <span className="chip">{DOC_CATEGORIES[d.category]}</span> {d.committee_only && <Badge value="committee only" />} {d.archived_at && <Badge value="archived" />}</h2>
@@ -98,22 +107,33 @@ function Listings() {
         </Select>
         <label className="check"><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); list.setOffset(0); }} /> My posts</label>
       </div>
-      {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">Nothing here.</p></div>}
-      {(list.rows ?? []).map((l) => (
-        <div className="card" key={l.id}>
-          <h2>{l.title} <span className="chip">{LISTING_KINDS[l.kind]}</span> {l.status !== 'active' && <Badge value={l.status} />}</h2>
-          <p>{l.price_paise != null ? formatMoney(l.price_paise) : l.kind === 'free' ? 'Free' : 'Ask for the price'}</p>
-          {l.description && <p>{l.description}</p>}
-          <p className="muted">{l.posted_by_name}, {l.tower} {l.flat_number}{l.contact_phone ? ` · ${l.contact_phone}` : ''} · posted {formatDate(l.created_at)}</p>
-          {l.is_mine && l.status === 'active' && <button onClick={() => void act(() => api(`${base}/listings/${l.id}/close`, 'POST'))}>Mark done</button>}
-          {moderates && l.status === 'active' && !l.is_mine && (
-            <button onClick={() => {
-              const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
-              if (reason?.trim()) void act(() => api(`${base}/listings/${l.id}/remove`, 'POST', { reason: reason.trim() }));
-            }}>Remove</button>
-          )}
-        </div>
-      ))}
+      {list.rows && list.rows.length === 0 && <div className="card"><Empty icon={Store} emoji="🛍️" title="Nothing posted yet" hint="Selling a cycle, renting a room, giving something away? Post it for your neighbours." /></div>}
+      <div className="card-grid">
+        {(list.rows ?? []).map((l) => {
+          const Glyph = LISTING_ICONS[l.kind];
+          return (
+            <div className={`card tile${l.status !== 'active' ? ' dim' : ''}`} key={l.id}>
+              <div className={`thumb ${l.kind}`} aria-hidden="true"><Glyph size={30} /></div>
+              <div className="tile-body">
+                <p className="tile-top"><span className={`tag ${l.kind}`}>{LISTING_KINDS[l.kind]}</span>{l.status !== 'active' && <Badge value={l.status} />}</p>
+                <h2>{l.title}</h2>
+                <p className="price">{l.price_paise != null ? formatMoney(l.price_paise) : l.kind === 'free' ? 'Free' : 'Ask for the price'}</p>
+                {l.description && <p className="muted clamp">{l.description}</p>}
+                <p className="tile-who"><span className="avatar" style={avatarColors(l.posted_by_name)} aria-hidden="true">{initials(l.posted_by_name)}</span><span>{l.posted_by_name}<small>{l.tower} {l.flat_number}{l.contact_phone ? ` · ${l.contact_phone}` : ''} · {formatDate(l.created_at)}</small></span></p>
+                <p className="actions">
+                  {l.is_mine && l.status === 'active' && <button onClick={() => void act(() => api(`${base}/listings/${l.id}/close`, 'POST'))}>Mark done</button>}
+                  {moderates && l.status === 'active' && !l.is_mine && (
+                    <button onClick={() => {
+                      const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
+                      if (reason?.trim()) void act(() => api(`${base}/listings/${l.id}/remove`, 'POST', { reason: reason.trim() }));
+                    }}>Remove</button>
+                  )}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
       {list.more && <button onClick={() => list.setOffset(list.offset + 50)}>Show more</button>}
     </>
   );
@@ -167,27 +187,39 @@ function LostFound() {
           <option value="resolved">Returned or found</option>
         </Select>
       </div>
-      {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">Nothing here.</p></div>}
-      {(list.rows ?? []).map((i) => (
-        <div className="card" key={i.id}>
-          <h2>{i.title} <Badge value={i.kind} /> {i.status === 'resolved' && <Badge value="resolved" />}</h2>
-          {i.description && <p>{i.description}</p>}
-          <p className="muted">{i.place ? `${i.place} · ` : ''}{formatDate(i.happened_on)} · {i.reported_by_name}{i.contact_phone ? ` · ${i.contact_phone}` : ''}</p>
-          {i.resolved_note && <p>{i.resolved_note}</p>}
-          {i.is_mine && i.status === 'open' && (
-            <button onClick={() => {
-              const note = window.prompt(i.kind === 'lost' ? 'Got it back? Add a note (optional)' : 'Returned to its owner? Add a note (optional)', '');
-              if (note !== null) void act(() => api(`${base}/lost-found/${i.id}/resolve`, 'POST', note.trim() ? { note: note.trim() } : {}));
-            }}>{i.kind === 'lost' ? 'I found it' : 'Returned'}</button>
-          )}
-          {moderates && i.status === 'open' && !i.is_mine && (
-            <button onClick={() => {
-              const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
-              if (reason?.trim()) void act(() => api(`${base}/lost-found/${i.id}/remove`, 'POST', { reason: reason.trim() }));
-            }}>Remove</button>
-          )}
-        </div>
-      ))}
+      {list.rows && list.rows.length === 0 && <div className="card"><Empty icon={PackageSearch} emoji="🔎" title="Nothing lost or found" hint="Good news. If something goes missing, or you find something, report it here." /></div>}
+      <div className="card-grid">
+        {(list.rows ?? []).map((i) => {
+          const Glyph = i.kind === 'lost' ? CircleHelp : PackageCheck;
+          return (
+            <div className={`card tile${i.status === 'resolved' ? ' dim' : ''}`} key={i.id}>
+              <div className={`thumb ${i.kind}`} aria-hidden="true"><Glyph size={30} /></div>
+              <div className="tile-body">
+                <p className="tile-top"><span className={`tag ${i.kind}`}>{i.kind === 'lost' ? 'Lost' : 'Found'}</span>{i.status === 'resolved' && <Badge value="resolved" />}</p>
+                <h2>{i.title}</h2>
+                {i.description && <p className="muted clamp">{i.description}</p>}
+                <p className="muted">{i.place ? `${i.place} · ` : ''}{formatDate(i.happened_on)}</p>
+                {i.resolved_note && <p>{i.resolved_note}</p>}
+                <p className="tile-who"><span className="avatar" style={avatarColors(i.reported_by_name)} aria-hidden="true">{initials(i.reported_by_name)}</span><span>{i.reported_by_name}{i.contact_phone && <small>{i.contact_phone}</small>}</span></p>
+                <p className="actions">
+                  {i.is_mine && i.status === 'open' && (
+                    <button onClick={() => {
+                      const note = window.prompt(i.kind === 'lost' ? 'Got it back? Add a note (optional)' : 'Returned to its owner? Add a note (optional)', '');
+                      if (note !== null) void act(() => api(`${base}/lost-found/${i.id}/resolve`, 'POST', note.trim() ? { note: note.trim() } : {}));
+                    }}>{i.kind === 'lost' ? 'I found it' : 'Returned'}</button>
+                  )}
+                  {moderates && i.status === 'open' && !i.is_mine && (
+                    <button onClick={() => {
+                      const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
+                      if (reason?.trim()) void act(() => api(`${base}/lost-found/${i.id}/remove`, 'POST', { reason: reason.trim() }));
+                    }}>Remove</button>
+                  )}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
       {list.more && <button onClick={() => list.setOffset(list.offset + 50)}>Show more</button>}
     </>
   );

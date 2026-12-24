@@ -270,6 +270,7 @@ export interface SocietyDashboard {
   upcomingBookings: { id: string; title: string; event_date: string; start_time: string; end_time: string }[];
   recentNotices: { id: string; kind: NoticeKind; title: string; created_at: string }[];
   pendingJoinRequests: number;
+  attention: { bookingsPending: number; billsOverdue: number; jobsOverdue: number };
   status: string;
   subscription: { plan: string; ends_on: string } | null;
 }

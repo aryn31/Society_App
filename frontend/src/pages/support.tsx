@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api';
 import type { SupportThread, SupportTicket } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDateTime, Select, useLoad, usePaged } from '../ui';
+import { LifeBuoy } from 'lucide-react';
+import { Badge, ConfirmButton, Empty, ErrorNote, Field, Form, formatDateTime, Select, useLoad, usePaged } from '../ui';
 import { PlatformLayout } from './platform';
 import { SocietyLayout, useSociety } from './society';
 
@@ -46,7 +47,7 @@ function Support({ api: root, raising = false }: { api: string; raising?: boolea
           <option value="">All</option>
         </Select>
       </div>
-      {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">No requests.</p></div>}
+      {list.rows && list.rows.length === 0 && <div className="card"><Empty icon={LifeBuoy} emoji="🛟" title={status === 'closed' ? 'No closed requests' : 'No open requests'} hint={raising ? 'Stuck or have a question? Write to the SocietyHub team and we will reply here.' : 'Requests from societies will appear here.'} /></div>}
       {(list.rows ?? []).map((t) => (
         <div className="card" key={t.id}>
           <h2>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import type { PlatformDashboard, Society, SocietyGroup } from '../types';
-import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
+import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, monthFull, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { AuditTable } from './audit';
 import { PlanSelect } from './plans';
 import { Layout } from './layout';
@@ -217,7 +217,7 @@ export function DashboardPage() {
           <div className="columns">
             <section className="card">
               <h2>Revenue, last six months</h2>
-              <BarChart labels={['Subscriptions received']} data={x.revenueTrend.map((r) => ({ label: monthLabel(r.month), a: r.paise }))} />
+              <BarChart labels={['Subscriptions received']} data={x.revenueTrend.map((r) => ({ label: monthLabel(r.month), full: monthFull(r.month), a: r.paise }))} />
             </section>
             <section className="card">
               <h2>Renewals due in 30 days</h2>

@@ -1,9 +1,9 @@
-import { Phone } from 'lucide-react';
+import { CalendarCheck, DoorOpen, Hourglass, Phone, UserCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import { VISITOR_KINDS, type DeskVisitor, type GuardDesk, type ParkingOverview } from '../types';
-import { Badge, ErrorNote, Select, useLoad } from '../ui';
+import { avatarColors, ErrorNote, initials, Select, useLoad } from '../ui';
 import { CodeCheckIn, VehicleCheck, WalkInForm } from './gate';
 import { SocietyLayout, useSociety } from './society';
 
@@ -38,100 +38,118 @@ function GuardDesk() {
   const d = desk.data;
   const freeSlots = (v: DeskVisitor) => (parking.data?.visitorSlots ?? []).filter((s) => !s.visitor_id || s.id === v.slot_id);
 
+  const counts: [string, number | undefined, string, string][] = [
+    ['Waiting', d?.waiting.length, 'waiting', '⏳'], ['Allowed', d?.approved.length, 'allowed', '✅'],
+    ['Inside', d?.inside.length, 'inside', '🏠'], ['Expected today', d?.expected_today.length, 'expected', '📅'],
+  ];
+  const who = (v: DeskVisitor) => (
+    <span className="visitor-who">
+      <span className="avatar" style={avatarColors(v.name)} aria-hidden="true">{initials(v.name)}</span>
+      <span><strong>{v.name}</strong><small>{VISITOR_KINDS[v.kind]} · {v.tower_name} {v.flat_number}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}</small></span>
+    </span>
+  );
+
   return (
     <>
       <header>
         <div>
           <h1>Guard desk</h1>
-          <p className="muted" aria-live="polite">
+          <p className="muted" aria-live="polite"><span className="live-dot" aria-hidden="true" />
             {desk.error ? 'No connection. Trying again…' : updated ? `Updates by itself every ${REFRESH_SECONDS} seconds. Last update ${updated.toLocaleTimeString('en-IN')}.` : 'Loading…'}
           </p>
         </div>
-        <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Visitor at the gate'}</button>
+        <button className="primary big" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Visitor at the gate'}</button>
       </header>
       <ErrorNote error={error} />
       {adding && <WalkInForm onDone={() => { setAdding(false); desk.reload(); }} />}
 
-      <div className="columns">
+      <div className="desk-counts" role="list">
+        {counts.map(([label, n, tone, emoji]) => (
+          <div key={label} role="listitem" className={`desk-count ${tone}${tone === 'waiting' && (n ?? 0) > 0 ? ' alert' : ''}`}>
+            <strong>{n ?? '–'}</strong><span>{label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="columns desk-tools">
         <CodeCheckIn onDone={desk.reload} />
         <VehicleCheck />
       </div>
 
-      <section className="card" aria-label="Waiting at the gate">
-        <h2>Waiting for an answer {!!d?.waiting.length && <Badge value={`${d.waiting.length}`} />}</h2>
+      <section className="card desk-card waiting" aria-label="Waiting for an answer">
+        <h2><Hourglass size={18} aria-hidden="true" />Waiting for an answer</h2>
         {d?.waiting.length === 0 && <p className="muted">Nobody is waiting.</p>}
-        <ul className="activity">
+        <ul className="visitors">
           {d?.waiting.map((v) => (
-            <li key={v.id}>
-              <span>
-                <strong>{v.name}</strong>
-                <small>{VISITOR_KINDS[v.kind]} for {v.tower_name} {v.flat_number}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''} · waiting {v.waiting_minutes} min</small>
-                {v.unanswered && (
-                  <small className="overdue">
-                    No answer yet. Call the flat{v.flat_phones?.length ? ': ' : '.'}
-                    {v.flat_phones?.map((p) => <a key={p.phone} href={dial(p.phone)} style={{ marginRight: '.75rem' }}><Phone size={13} aria-hidden="true" /> {p.name} {p.phone}</a>)}
-                  </small>
-                )}
+            <li key={v.id} className={v.unanswered ? 'unanswered' : undefined}>
+              {who(v)}
+              <span className="visitor-state">
+                {v.unanswered ? <span className="pulse-badge">No answer · {v.waiting_minutes} min</span> : <small>Waiting {v.waiting_minutes} min</small>}
               </span>
+              {v.unanswered && (
+                <span className="call-row">
+                  {v.flat_phones?.length ? v.flat_phones.map((p) => (
+                    <a key={p.phone} className="call-button" href={dial(p.phone)}><Phone size={16} aria-hidden="true" />Call {p.name}</a>
+                  )) : <small>No phone number on file for this flat.</small>}
+                </span>
+              )}
             </li>
           ))}
         </ul>
         <p className="muted">Nobody is let in until the flat allows them.</p>
       </section>
 
-      <section className="card" aria-label="Allowed in">
-        <h2>Allowed, let them in {!!d?.approved.length && <Badge value={`${d.approved.length}`} />}</h2>
+      <section className="card desk-card allowed" aria-label="Allowed in">
+        <h2><DoorOpen size={18} aria-hidden="true" />Allowed, let them in</h2>
         {d?.approved.length === 0 && <p className="muted">Nobody is waiting to go in.</p>}
-        <ul className="activity">
+        <ul className="visitors">
           {d?.approved.map((v) => (
-            <li key={v.id}>
-              <span><strong>{v.name}</strong><small>{v.tower_name} {v.flat_number}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}</small></span>
-              <button className="primary" onClick={() => void post(`${v.id}/enter`)}>Let in</button>
-            </li>
+            <li key={v.id}>{who(v)}<button className="primary big" onClick={() => void post(`${v.id}/enter`)}>Let in</button></li>
           ))}
         </ul>
         {!!d?.denied.length && (
           <>
             <h3>Turned down in the last 2 hours</h3>
-            <ul className="activity">
-              {d.denied.map((v) => <li key={v.id}><span><strong>{v.name}</strong><small>{v.tower_name} {v.flat_number} said no</small></span><Badge value="denied" /></li>)}
+            <ul className="visitors">
+              {d.denied.map((v) => <li key={v.id}>{who(v)}<span className="tag lost">Said no</span></li>)}
             </ul>
           </>
         )}
       </section>
 
-      <section className="card" aria-label="Expected today">
-        <h2>Expected today {!!d?.expected_today.length && <Badge value={`${d.expected_today.length}`} />}</h2>
-        {d?.expected_today.length === 0 && <p className="muted">No announced visitors today.</p>}
-        <ul className="activity">
-          {d?.expected_today.map((v) => (
-            <li key={v.id}><span><strong>{v.name}</strong><small>{VISITOR_KINDS[v.kind]} for {v.tower_name} {v.flat_number}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}</small></span><small>Check in with their code</small></li>
-          ))}
-        </ul>
-      </section>
+      <div className="columns desk-lists">
+        <section className="card desk-card inside" aria-label="Inside now">
+          <h2><UserCheck size={18} aria-hidden="true" />Inside now</h2>
+          {d?.inside.length === 0 && <p className="muted">No visitors inside.</p>}
+          <ul className="visitors">
+            {d?.inside.map((v) => (
+              <li key={v.id}>
+                {who(v)}
+                <span className="visitor-state"><small>In at {time(v.entered_at)}</small></span>
+                <span className="actions">
+                  {!!parking.data?.visitorSlots.length && (
+                    <Select aria-label={`Parking for ${v.name}`} value={v.slot_id ?? ''} onChange={(e) => void act(() => api(`${base}/visitors/${v.id}/slot`, 'POST', e.target.value ? { slotId: e.target.value } : {}))}>
+                      <option value="">No parking</option>
+                      {freeSlots(v).map((s) => <option key={s.id} value={s.id}>{s.number}</option>)}
+                    </Select>
+                  )}
+                  <button className="big" onClick={() => void post(`${v.id}/exit`)}>Mark left</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="card" aria-label="Inside now">
-        <h2>Inside now {!!d?.inside.length && <Badge value={`${d.inside.length}`} />}</h2>
-        {d?.inside.length === 0 && <p className="muted">No visitors inside.</p>}
-        <ul className="activity">
-          {d?.inside.map((v) => (
-            <li key={v.id}>
-              <span><strong>{v.name}</strong><small>{v.tower_name} {v.flat_number} · in at {time(v.entered_at)}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}</small></span>
-              <span className="actions">
-                {!!parking.data?.visitorSlots.length && (
-                  <Select aria-label={`Parking for ${v.name}`} value={v.slot_id ?? ''} onChange={(e) => void act(() => api(`${base}/visitors/${v.id}/slot`, 'POST', e.target.value ? { slotId: e.target.value } : {}))}>
-                    <option value="">No parking</option>
-                    {freeSlots(v).map((s) => <option key={s.id} value={s.id}>{s.number}</option>)}
-                  </Select>
-                )}
-                <button onClick={() => void post(`${v.id}/exit`)}>Mark left</button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section className="card desk-card expected" aria-label="Expected today">
+          <h2><CalendarCheck size={18} aria-hidden="true" />Expected today</h2>
+          {d?.expected_today.length === 0 && <p className="muted">No announced visitors today.</p>}
+          <ul className="visitors">
+            {d?.expected_today.map((v) => <li key={v.id}>{who(v)}<small>Check in with their code</small></li>)}
+          </ul>
+        </section>
+      </div>
 
-      <p className="muted">
+      <p className="muted desk-links">
         Also: <Link to={`${path}/emergency-contacts`}>Emergency contacts</Link> · <Link to={`${path}/blacklist`}>Blacklist</Link> · <Link to={`${path}/directory`}>Directory</Link> · <Link to={`${path}/lost-found`}>Lost and found</Link> · <Link to={`${path}/gate`}>Full visitor log</Link>
       </p>
     </>

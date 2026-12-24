@@ -135,3 +135,18 @@ describe('accounts', () => {
     await admin().get(`/accounts/report?from=2027-05&to=2027-01`).expect(400);
   });
 });
+
+describe('what needs attention on the overview', () => {
+  it('counts overdue jobs and pending bookings, and clears them when handled', async () => {
+    const before = (await admin().get('/dashboard').expect(200)).body.attention;
+    expect(before).toEqual({ bookingsPending: expect.any(Number), billsOverdue: expect.any(Number), jobsOverdue: expect.any(Number) });
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const job = (await admin().post('/jobs', { title: 'Late job', dueDate: yesterday }).expect(201)).body.id;
+    await as(resident.accessToken).post('/bookings', { title: 'Party', date: '2099-03-03', start: '10:00', end: '12:00' }).expect(201);
+    const after = (await admin().get('/dashboard').expect(200)).body.attention;
+    expect(after.jobsOverdue).toBe(before.jobsOverdue + 1);
+    expect(after.bookingsPending).toBe(before.bookingsPending + 1);
+    await admin().post(`/jobs/${job}/status`, { status: 'completed' }).expect(204);
+    expect((await admin().get('/dashboard').expect(200)).body.attention.jobsOverdue).toBe(before.jobsOverdue);
+  });
+});

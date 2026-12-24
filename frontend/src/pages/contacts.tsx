@@ -1,8 +1,8 @@
-import { Phone } from 'lucide-react';
+import { Phone, Siren } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../api';
 import { CONTACT_CATEGORIES, type EmergencyContact } from '../types';
-import { ConfirmButton, ErrorNote, Field, Form, Select, useLoad } from '../ui';
+import { ConfirmButton, Empty, ErrorNote, Field, Form, Select, useLoad } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 const dial = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
@@ -44,12 +44,13 @@ function Contacts() {
       )}
       {list.data && rows.length === 0 && (
         <div className="card">
-          <p className="muted">No contacts yet.</p>
+          <Empty icon={Siren} emoji="🚨" title="No emergency numbers yet" hint="Add security, ambulance, fire brigade, police and your maintenance contacts so everyone can find them quickly.">
           {manages && (
             <button onClick={async () => { try { await api(`${base}/emergency-contacts/standard`, 'POST'); setError(null); list.reload(); } catch (e) { setError(e); } }}>
               Add police, fire, ambulance and 112
             </button>
           )}
+          </Empty>
         </div>
       )}
       {groups.map((g) => (

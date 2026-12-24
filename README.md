@@ -7,7 +7,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 
 ## What works today
 
-- Public landing page
+- Public landing page: what the product does today, how to get started in three steps, who it is for, and what is still on the way
 - Sign-in, password reset and invitations by email link
 - Six society roles (admin, treasurer, committee, resident, guard, staff) and a platform owner
 - Platform owner: societies, plans and subscriptions, setup progress, mark a society active, audit log
@@ -137,6 +137,41 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (landing page)
+
+- The landing page was out of date ("being built", most features "coming soon"). It now describes what works today in nine feature cards, says plainly what is on the way (files and photos, push notifications, a resident mobile app), and adds a three-step "how it works", a list of who each role is for (guards, staff and group heads included), and a "Join with a code" button. Warm theme, serif headings, blocks that rise in as you scroll (not for people who prefer less motion). Also fixed the header pill on phones, where its button hung past the edge. Keep the feature list honest as things ship.
+
+### 24 December 2026 (personality)
+
+- Fonts: titles, greetings, the landing headline and the big numbers use a warm serif (Fraunces, new dependency `@fontsource-variable/fraunces`); everything you read and click stays in the sans.
+- Emoji: every page has one, beside its title and again large and faint behind the title band (tilted, bobbing, overhanging the band); empty pages show a big swaying emoji; the greeting has a waving hand and a sun or moon that drifts across the picture; the guard desk's counts have one peeking over each corner. All are hidden from screen readers.
+- Overlap: the Overview's figures slide up over the bottom of the photo, an event's date badge hangs off its card, tile tags sit across the edge of their pictures.
+- From the inside out: tiles, chips and cards burst from their centre, forms open with a circular reveal from the button's corner, and happy actions (an event or poll created, a vote, "You're going") throw confetti from the message.
+- Moving objects: two soft glows drift slowly behind every page, the guard desk header has a live pulse. All motion is off for anyone whose device is set to "reduce motion".
+
+### 24 December 2026 (better chart)
+
+- The money chart (Overview, "Collection, last six months"; the platform owner's "Subscriptions received") is rebuilt: a ₹ axis with round gridlines in short form (₹10k, ₹1.5L), rounded bars that grow in, the current month in bold, and a one-line summary ("13% collected, ₹11.7k of ₹92.7k billed"). Hover or tab to a month for a tooltip with the full month, both amounts and the collection rate. It measures its space, so text stays readable on a phone; with nothing billed yet it says so instead of drawing a blank box; and the figures are available to screen readers as a table.
+
+### 24 December 2026 (animations)
+
+- Motion, kept small and useful: each page's content rises in with a short stagger; stat tiles, attention chips and card grids arrive one after another; stat numbers count up; meters and poll bars grow from zero; menu groups slide open and shut (closed links cannot be tabbed to); new visitors and list lines slide in; the toast check pops; empty-state icons float gently. Everything switches off for anyone whose device is set to "reduce motion".
+
+### 24 December 2026 (livelier screens)
+
+- Overview: a "Needs your attention" strip under the greeting (open complaints, people waiting to join, bookings to approve, overdue bills, overdue maintenance jobs), each a link to the right page, or "All clear". The dashboard endpoint now also returns `attention` counts.
+- Events are cards with a date badge, a places-taken bar and a "You are going" tag; polls show coloured result bars with percentages and mark your own vote; Marketplace and Lost & found are card grids with a coloured kind tag, price and the poster's avatar; people get a colour of their own on their initials.
+- Short confirmations (toasts) after saving, adding, voting and so on, worded from the button ("Tower added", "Saved"); forms like sign-in stay quiet. Grey placeholder shapes while tables and the overview load.
+- Guard desk redesign: a count for waiting, allowed, inside and expected today, colour-coded sections, large buttons, and for a visitor nobody has answered after 2 minutes a pulsing red badge with big Call buttons.
+- Phones: tables turn into one labelled card per row on narrow screens, buttons and fields get larger tap targets on touch screens, and fields use 16px text so the phone does not zoom in. Tables written by hand (not the shared one) still scroll sideways.
+
+### 24 December 2026 (warm theme)
+
+- New look, in `frontend/src/styles.css` and the layout: a cream background with warm brown text instead of cold grey and navy, teal kept as the main colour with saffron as a second one, a deep green-teal sidebar, rounder cards with soft warm shadows. The old second theme block that made the app blue-grey and flat is replaced, so the sign-in, landing and app screens now share one set of colours (the platform owner's sidebar is a warm charcoal).
+- Each menu section has its own colour and icon (People & property teal, Money green, Operations blue, Safety & gate rose, Community saffron, Neighbours plum, My home brown, Admin slate), shown as a dot in the menu, as "Section / Page" above each page title, and as a tint on the title band.
+- Stat tiles are separate cards with coloured icon chips again. The Overview opens with "Good evening, Asha" and the date.
+- Empty pages show an icon, a friendly sentence and the next step instead of a bare "No …" line (a new `Empty` component; every table uses it automatically).
 
 ### 24 December 2026 (grouped menu)
 

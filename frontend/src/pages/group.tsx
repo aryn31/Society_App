@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { api } from '../api';
 import { useSession } from '../session';
 import type { GroupAdmins, GroupOverview } from '../types';
-import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, Select, Stat, Table, useLoad } from '../ui';
+import { Badge, ConfirmButton, Empty, ErrorNote, Field, Form, formatDate, Select, Stat, Table, useLoad } from '../ui';
 import { AuditTable } from './audit';
 import { Layout } from './layout';
 
@@ -98,7 +98,7 @@ function Admins({ groupId }: { groupId: string }) {
   return (
     <>
       <ErrorNote error={error ?? list.error} />
-      {list.data?.length === 0 && <div className="card"><p className="muted">No societies yet.</p></div>}
+      {list.data?.length === 0 && <div className="card"><Empty icon={Building2} emoji="🏘️" title="No societies in this group yet" hint="Add a society on the Societies tab, and its admins will appear here." /></div>}
       {list.data?.map((s) => (
         <section className="card" key={s.societyId}>
           <h2><Link to={`/society/${s.societyId}/members`}>{s.society}</Link></h2>

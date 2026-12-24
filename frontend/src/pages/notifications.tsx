@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router';
 import { api } from '../api';
 import type { NotificationRow } from '../types';
-import { ErrorNote, formatDateTime, usePaged } from '../ui';
+import { Bell } from 'lucide-react';
+import { Empty, ErrorNote, formatDateTime, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
 export function NotificationsPage() {
@@ -24,7 +25,7 @@ function Notifications() {
       </header>
       <ErrorNote error={list.error} />
       <div className="card">
-        {list.rows?.length === 0 && <p className="muted">Nothing yet.</p>}
+        {list.rows?.length === 0 && <Empty icon={Bell} emoji="🔔" title="You are all caught up" hint="New activity will show here, and be emailed to you." />}
         <ul className="activity">
           {list.rows?.map((n) => (
             <li key={n.id}>
