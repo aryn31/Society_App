@@ -388,3 +388,10 @@ export interface GroupAdmins {
   admins: { id: string; name: string; email: string; since: string }[];
   pending: { id: string; email: string; name: string; expires_at: string }[];
 }
+
+export interface DeskVisitor extends Visitor {
+  waiting_minutes?: number; unanswered?: boolean; flat_phones?: { name: string; phone: string }[];
+}
+export interface GuardDesk {
+  waiting: DeskVisitor[]; approved: DeskVisitor[]; denied: DeskVisitor[]; inside: DeskVisitor[]; expected_today: DeskVisitor[];
+}

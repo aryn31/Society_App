@@ -7,7 +7,7 @@ import { useSession } from '../session';
 import { NOTICE_NAMES, ROLE_NAMES, type AuditEntry, type SocietyDashboard, type Invitation, type Member, type PropertySummary, type Role, type Society, type EmergencyContact } from '../types';
 import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatDateTime, formatMoney, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { actionName, AuditTabs } from './audit';
-import { Layout } from './layout';
+import { Layout, type NavGroup, type NavItem } from './layout';
 
 // What is shown follows the roles; the server enforces them.
 const CAN_SEE_MEMBERS: Role[] = ['society_admin', 'treasurer', 'committee'];
@@ -68,35 +68,58 @@ function StatusBanner({ status }: { status: string }) {
 }
 
 export function SocietyLayout({ allowed = true, children }: { allowed?: boolean; children: ReactNode }) {
-  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, seesUpkeep, seesStaff, seesAccounts, seesGate, seesParking, managesEvents, headOf } = useSociety();
+  const { membership, base, path, isAdmin, seesMembers, seesBilling, reviewsJoins, mayHaveFlat, seesLookup, seesBlacklist, seesUpkeep, seesStaff, seesAccounts, seesGate, worksGate, seesParking, managesEvents, headOf } = useSociety();
   const unread = useLoad<{ unread: number }>(membership && allowed ? `${base}/notifications/unread-count` : '');
   if (!membership || !allowed) return <Navigate to="/home" replace />;
+  // Always in view: the home page, the guard's own screen, and the inbox.
   const links: [string, string][] = [[path, 'Overview']];
-  links.push([`${path}/complaints`, 'Complaints'], [`${path}/notices`, 'Notices'], [`${path}/emergency-contacts`, 'Emergency contacts']);
+  if (worksGate) links.push([`${path}/guard`, 'Guard desk']);
   links.push([`${path}/notifications`, 'Notifications']);
-  if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
-  if (mayHaveFlat) links.push([`${path}/my-visitors`, 'My visitors']);
-  links.push([`${path}/events`, 'Events'], [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/listings`, 'Marketplace'], [`${path}/lost-found`, 'Lost & found']);
-  if (isAdmin) links.push([`${path}/support`, 'Support']);
-  if (seesGate) links.push([`${path}/gate`, 'Gate']);
-  if (seesParking) links.push([`${path}/parking`, 'Parking']);
-  if (mayHaveFlat || seesLookup) links.push([`${path}/vehicles`, 'Vehicles']);
-  if (seesMembers) links.push([`${path}/property`, 'Property'], [`${path}/towers`, 'Towers'], [`${path}/members`, 'Members']);
-  if (seesLookup) links.push([`${path}/directory`, 'Directory']);
-  if (seesBilling) links.push([`${path}/billing`, 'Billing'], [`${path}/billing/setup`, 'Charges & settings']);
-  if (seesUpkeep) links.push([`${path}/maintenance`, 'Maintenance']);
-  if (seesStaff) links.push([`${path}/staff`, 'Staff & Vendors']);
-  if (seesAccounts) links.push([`${path}/accounts`, 'Accounts']);
-  links.push([`${path}/clubhouse`, 'Bookings']);
-  if (seesBlacklist) links.push([`${path}/blacklist`, 'Blacklist']);
-  if (reviewsJoins) links.push([`${path}/requests`, 'Join requests']);
-  if (isAdmin) links.push([`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']);
+
+  const community: NavItem[] = [
+    [`${path}/notices`, 'Notices'], [`${path}/complaints`, 'Complaints'], [`${path}/events`, 'Events'],
+    [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'],
+    // Guards and staff do not book facilities; the rest of the society does.
+    ...(mayHaveFlat ? [[`${path}/clubhouse`, 'Bookings'] as NavItem] : []),
+  ];
+  const myHome: NavItem[] = mayHaveFlat ? [[`${path}/my-flat`, 'My flat'], [`${path}/my-visitors`, 'My visitors']] : [];
+  const neighbours: NavItem[] = [[`${path}/listings`, 'Neighbours', [`${path}/lost-found`]]];
+  const people: NavItem[] = [
+    ...(seesMembers ? [[`${path}/property`, 'Property', [`${path}/towers`]] as NavItem, [`${path}/members`, 'Members'] as NavItem] : []),
+    ...(reviewsJoins ? [[`${path}/requests`, 'Join requests'] as NavItem] : []),
+    ...(seesLookup ? [[`${path}/directory`, 'Directory'] as NavItem] : []),
+    ...(mayHaveFlat || seesLookup ? [[`${path}/vehicles`, 'Vehicles'] as NavItem] : []),
+  ];
+  const money: NavItem[] = [
+    ...(seesBilling ? [[`${path}/billing`, 'Billing', [`${path}/billing/setup`]] as NavItem] : []),
+    ...(seesAccounts ? [[`${path}/accounts`, 'Accounts'] as NavItem] : []),
+  ];
+  const operations: NavItem[] = [
+    ...(seesUpkeep ? [[`${path}/maintenance`, 'Maintenance'] as NavItem] : []),
+    ...(seesStaff ? [[`${path}/staff`, 'Staff & Vendors'] as NavItem] : []),
+  ];
+  const safety: NavItem[] = [
+    ...(seesGate ? [[`${path}/gate`, 'Gate'] as NavItem] : []),
+    ...(seesParking ? [[`${path}/parking`, 'Parking'] as NavItem] : []),
+    ...(seesBlacklist ? [[`${path}/blacklist`, 'Blacklist'] as NavItem] : []),
+    [`${path}/emergency-contacts`, 'Emergency contacts'],
+  ];
+  const admin: NavItem[] = isAdmin ? [[`${path}/support`, 'Support'], [`${path}/settings`, 'Settings'], [`${path}/audit-log`, 'Audit logs']] : [];
+  // Someone who runs things sees the running of the society first, a guard sees the gate, and a resident their own
+  // home. The first group starts open; the rest wait to be opened.
+  const groups: NavGroup[] = (seesMembers || isAdmin
+    ? [['People & property', people], ['Money', money], ['Operations', operations], ['Safety & gate', safety], ['Community', community], ['Neighbours', neighbours], ['My home', myHome], ['Admin', admin]]
+    : worksGate
+      ? [['Safety & gate', safety], ['Community', community], ['Neighbours', neighbours], ['People & property', people]]
+      : [['My home', myHome], ['Community', community], ['Neighbours', neighbours], ['People & property', people], ['Safety & gate', safety], ['Money', money], ['Operations', operations]]
+  ).map(([title, items]) => ({ title: title as string, items: items as NavItem[] })).filter((g) => g.items.length > 0)
+    .map((g, i) => ({ ...g, open: i === 0 }));
   return (
     <Layout
       area="society"
       subtitle={membership.name}
       links={links}
-      later={['Community']}
+      groups={groups}
       badges={{ Notifications: unread.data?.unread ?? 0 }}
     >
       {headOf && <div className="note">You are the head of <Link to={`/group/${headOf.id}`}>{headOf.name}</Link> and have the admin's access to this society.</div>}
@@ -124,6 +147,9 @@ export function SocietyOverviewPage() {
     api<Society>(base).then((s) => current && setSociety(s), (e) => current && setError(e));
     return () => { current = false; };
   }, [base, membership]);
+
+  // Someone who is only a guard has nothing to do on the overview: send them to the desk.
+  if (roles.length > 0 && roles.every((r) => r === 'guard')) return <Navigate to={`${path}/guard`} replace />;
 
   return (
     <SocietyLayout>

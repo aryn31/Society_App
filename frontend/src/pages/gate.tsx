@@ -5,7 +5,8 @@ import { Badge, ErrorNote, Field, Form, formatDate, formatDateTime, Select, Tabl
 import { SocietyLayout, useSociety } from './society';
 
 const today = () => new Date().toLocaleDateString('en-CA');
-const Kinds = () => <>{Object.entries(VISITOR_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
+/** Called like a function, not used as <Kinds />: Select only sees <option>s that are its direct children. */
+export const Kinds = () => <>{Object.entries(VISITOR_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 
 export function GatePage() {
   const { seesGate } = useSociety();
@@ -17,11 +18,9 @@ function Gate() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const list = usePaged<Visitor>(`${base}/visitors?${new URLSearchParams({ ...(status && { status }), ...(search && { search }) })}`);
-  const flats = useLoad<{ id: string; number: string; tower: string }[]>(worksGate ? `${base}/gate/flats` : '');
   const parking = useLoad<ParkingOverview>(worksGate ? `${base}/parking` : '');
   const [error, setError] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
-  const [checked, setChecked] = useState('');
 
   const act = async (path: string) => {
     try { await api(`${base}/visitors/${path}`, 'POST'); setError(null); list.reload(); } catch (e) { setError(e); }
@@ -34,36 +33,9 @@ function Gate() {
         {worksGate && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Visitor at the gate'}</button>}
       </header>
       <ErrorNote error={error} />
-      {worksGate && (
-        <div className="card narrow">
-          <Form button="Check in" submit={async (d) => {
-            const r = await api<{ name: string }>(`${base}/visitors/check-in`, 'POST', { code: d.code });
-            setChecked(`${r.name} is inside.`); list.reload();
-          }}>
-            <Field label="Visitor's 6 digit code"><input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required /></Field>
-          </Form>
-          {checked && <p className="muted" role="status">{checked}</p>}
-        </div>
-      )}
+      {worksGate && <CodeCheckIn onDone={list.reload} />}
       {worksGate && <VehicleCheck />}
-      {adding && (
-        <div className="card narrow">
-          <Form button="Ask the flat" submit={async (d) => {
-            await api(`${base}/visitors`, 'POST', {
-              flatId: d.flatId, name: d.name, kind: d.kind, phone: d.phone || undefined,
-              vehicleNumber: d.vehicleNumber || undefined, purpose: d.purpose || undefined,
-            });
-            setAdding(false); list.reload();
-          }}>
-            <Field label="Flat"><Select name="flatId" required><option value="">Choose…</option>{(flats.data ?? []).map((f) => <option key={f.id} value={f.id}>{f.tower} {f.number}</option>)}</Select></Field>
-            <Field label="Name"><input name="name" required maxLength={120} /></Field>
-            <Field label="Kind"><Select name="kind"><Kinds /></Select></Field>
-            <Field label="Phone (optional)"><input name="phone" maxLength={30} /></Field>
-            <Field label="Vehicle number (optional)"><input name="vehicleNumber" maxLength={20} /></Field>
-            <Field label="Purpose (optional)"><input name="purpose" maxLength={200} /></Field>
-          </Form>
-        </div>
-      )}
+      {adding && <WalkInForm onDone={() => { setAdding(false); list.reload(); }} />}
       <div className="filters">
         <input aria-label="Search" placeholder="Name, phone, vehicle or flat" value={search} onChange={(e) => { setSearch(e.target.value); list.setOffset(0); }} />
         <Select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); list.setOffset(0); }}>
@@ -132,7 +104,7 @@ function MyVisitors() {
           }}>
             <Field label="Flat"><Select name="flatId">{(flats.data ?? []).map((f) => <option key={f.id} value={f.id}>{f.tower} {f.number}</option>)}</Select></Field>
             <Field label="Name"><input name="name" required maxLength={120} /></Field>
-            <Field label="Kind"><Select name="kind"><Kinds /></Select></Field>
+            <Field label="Kind"><Select name="kind">{Kinds()}</Select></Field>
             <Field label="Date"><input name="expectedOn" type="date" required min={today()} defaultValue={today()} /></Field>
             <Field label="Phone (optional)"><input name="phone" maxLength={30} /></Field>
             <Field label="Vehicle number (optional)"><input name="vehicleNumber" maxLength={20} /></Field>
@@ -162,7 +134,7 @@ interface VehicleHit {
   blacklisted: { name: string; reason: string }[];
 }
 
-function VehicleCheck() {
+export function VehicleCheck() {
   const { base } = useSociety();
   const [hit, setHit] = useState<VehicleHit | null>(null);
   return (
@@ -178,6 +150,48 @@ function VehicleCheck() {
           {!hit.blacklisted.length && !hit.resident.length && !hit.expected.length && <p className="muted">Not known. Treat as a walk-in.</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The guard types the 6 digit code a visitor was given. */
+export function CodeCheckIn({ onDone }: { onDone: () => void }) {
+  const { base } = useSociety();
+  const [checked, setChecked] = useState('');
+  return (
+    <div className="card narrow">
+      <Form button="Check in" submit={async (d, form) => {
+        const r = await api<{ name: string }>(`${base}/visitors/check-in`, 'POST', { code: d.code });
+        setChecked(`${r.name} is inside.`); form.reset(); onDone();
+      }}>
+        <Field label="Visitor's 6 digit code"><input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required autoComplete="off" /></Field>
+      </Form>
+      {checked && <p className="muted" role="status">{checked}</p>}
+    </div>
+  );
+}
+
+/** Someone at the gate with no announcement: the flat is asked to allow or deny. */
+export function WalkInForm({ onDone }: { onDone: () => void }) {
+  const { base } = useSociety();
+  const flats = useLoad<{ id: string; number: string; tower: string }[]>(`${base}/gate/flats`);
+  return (
+    <div className="card narrow">
+      <ErrorNote error={flats.error} />
+      <Form button="Ask the flat" submit={async (d) => {
+        await api(`${base}/visitors`, 'POST', {
+          flatId: d.flatId, name: d.name, kind: d.kind, phone: d.phone || undefined,
+          vehicleNumber: d.vehicleNumber || undefined, purpose: d.purpose || undefined,
+        });
+        onDone();
+      }}>
+        <Field label="Flat"><Select name="flatId" required><option value="">Choose…</option>{(flats.data ?? []).map((f) => <option key={f.id} value={f.id}>{f.tower} {f.number}</option>)}</Select></Field>
+        <Field label="Name"><input name="name" required maxLength={120} /></Field>
+        <Field label="Kind"><Select name="kind">{Kinds()}</Select></Field>
+        <Field label="Phone (optional)"><input name="phone" maxLength={30} /></Field>
+        <Field label="Vehicle number (optional)"><input name="vehicleNumber" maxLength={20} /></Field>
+        <Field label="Purpose (optional)"><input name="purpose" maxLength={200} /></Field>
+      </Form>
     </div>
   );
 }

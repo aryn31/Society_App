@@ -19,6 +19,7 @@ function Contacts() {
   const [error, setError] = useState<unknown>(null);
   const rows = list.data ?? [];
   const groups = Object.entries(CONTACT_CATEGORIES).map(([key, label]) => ({ key, label, rows: rows.filter((r) => r.category === key) })).filter((g) => g.rows.length);
+  // Called as a function so that Select can see the options (see Kinds in gate.tsx).
   const Categories = () => <>{Object.entries(CONTACT_CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 
   return (
@@ -34,7 +35,7 @@ function Contacts() {
             await api(`${base}/emergency-contacts`, 'POST', { category: d.category, name: d.name, phone: d.phone, note: d.note || undefined });
             form.reset(); list.reload();
           }}>
-            <Field label="Kind"><Select name="category"><Categories /></Select></Field>
+            <Field label="Kind"><Select name="category">{Categories()}</Select></Field>
             <Field label="Name"><input name="name" required maxLength={80} placeholder="Main gate security" /></Field>
             <Field label="Phone number"><input name="phone" type="tel" required maxLength={20} placeholder="+91 98765 43210" /></Field>
             <Field label="Note (optional)"><input name="note" maxLength={200} placeholder="Open 24 hours" /></Field>
@@ -62,7 +63,7 @@ function Contacts() {
                     await api(`${base}/emergency-contacts/${c.id}`, 'PATCH', { category: d.category, name: d.name, phone: d.phone, note: d.note });
                     setEditing(null); list.reload();
                   }}>
-                    <Field label="Kind"><Select name="category" defaultValue={c.category}><Categories /></Select></Field>
+                    <Field label="Kind"><Select name="category" defaultValue={c.category}>{Categories()}</Select></Field>
                     <Field label="Name"><input name="name" required maxLength={80} defaultValue={c.name} /></Field>
                     <Field label="Phone number"><input name="phone" type="tel" required maxLength={20} defaultValue={c.phone} /></Field>
                     <Field label="Note"><input name="note" maxLength={200} defaultValue={c.note ?? ''} /></Field>

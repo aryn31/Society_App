@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { addMember, bearer, clearRateLimits, createOwner, createSociety, PASSWORD, startApp, type Harness } from './helpers.js';
+import { addMember, adminQuery, bearer, clearRateLimits, createOwner, createSociety, PASSWORD, startApp, type Harness } from './helpers.js';
 
 let h: Harness;
 let s: Awaited<ReturnType<typeof createSociety>>;
@@ -156,5 +156,38 @@ describe('residents and the gate use vehicles', () => {
     expect((await as(guard.accessToken).get('/gate/vehicle?number=DL01AA0001').expect(200)).body.blacklisted).toHaveLength(1);
     await as(guard.accessToken).get('/gate/vehicle?number=ab').expect(400);
     await as(resident.accessToken).get('/gate/vehicle?number=MH12AB0001').expect(403);
+  });
+});
+
+describe('the guard desk', () => {
+  it('shows who is waiting, approved, inside and expected today, for guards only', async () => {
+    await as(resident.accessToken).get('/gate/desk').expect(403);
+    await adminQuery(`UPDATE occupancy SET phone = '98765 00000' WHERE email = 'res@gate.test'`);
+    const fresh = (await as(guard.accessToken).post('/visitors', { flatId, name: 'Desk Waiter', kind: 'guest' }).expect(201)).body.id;
+    const old = (await as(guard.accessToken).post('/visitors', { flatId, name: 'Desk Old', kind: 'delivery' }).expect(201)).body.id;
+    await adminQuery(`UPDATE visitor SET created_at = now() - interval '5 minutes' WHERE id = $1`, [old]);
+    const expected = (await as(resident.accessToken).post('/my-visitors', { flatId, name: 'Desk Expected', kind: 'guest', expectedOn: today() }).expect(201)).body;
+
+    const desk = (await as(guard.accessToken).get('/gate/desk').expect(200)).body;
+    const byName = (name: string) => desk.waiting.find((w: { name: string }) => w.name === name);
+    expect(byName('Desk Waiter')).toMatchObject({ unanswered: false, waiting_minutes: 0 });
+    expect(byName('Desk Old')).toMatchObject({ unanswered: true });
+    expect(byName('Desk Old').waiting_minutes).toBeGreaterThanOrEqual(5);
+    expect(byName('Desk Old').flat_phones).toEqual([{ name: 'Res', phone: '98765 00000' }]);
+    // The oldest is listed first, so the longest wait is on top.
+    expect(desk.waiting.findIndex((w: { name: string }) => w.name === 'Desk Old')).toBeLessThan(desk.waiting.findIndex((w: { name: string }) => w.name === 'Desk Waiter'));
+    expect(desk.expected_today.map((v: { name: string }) => v.name)).toContain('Desk Expected');
+    // A guard never sees the code that a visitor must present.
+    expect(JSON.stringify(desk)).not.toContain(expected.code);
+
+    await as(resident.accessToken).post(`/my-visitors/${fresh}/decision`, { approve: true }).expect(204);
+    await as(resident.accessToken).post(`/my-visitors/${old}/decision`, { approve: false }).expect(204);
+    const after = (await as(guard.accessToken).get('/gate/desk').expect(200)).body;
+    expect(after.approved.map((v: { id: string }) => v.id)).toContain(fresh);
+    expect(after.denied.map((v: { id: string }) => v.id)).toContain(old);
+    expect(after.waiting.map((v: { id: string }) => v.id)).not.toContain(old);
+
+    await as(guard.accessToken).post(`/visitors/${fresh}/enter`).expect(204);
+    expect((await as(guard.accessToken).get('/gate/desk').expect(200)).body.inside.map((v: { id: string }) => v.id)).toContain(fresh);
   });
 });

@@ -3,13 +3,14 @@ import { Link } from 'react-router';
 import { api } from '../api';
 import { RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type LookupResult, type Occupancy, type Tower, type VehicleRow } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, Select, Table, useLoad, usePaged } from '../ui';
+import { PropertyTabs } from './sections';
 import { SocietyLayout, useSociety } from './society';
 
 // --- Towers: their own page in the menu ----------------------------------------
 
 export function TowersPage() {
   const { seesMembers } = useSociety();
-  return <SocietyLayout allowed={seesMembers}><Towers /></SocietyLayout>;
+  return <SocietyLayout allowed={seesMembers}><PropertyTabs /><Towers /></SocietyLayout>;
 }
 
 function Towers() {

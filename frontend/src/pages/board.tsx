@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { DOC_CATEGORIES, LISTING_KINDS, type Listing, type LostFoundItem, type SocietyDocument } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, Select, usePaged } from '../ui';
+import { NeighbourTabs } from './sections';
 import { SocietyLayout, useSociety } from './society';
 
 export function DocumentsPage() {
@@ -30,7 +31,7 @@ function Documents() {
             <Field label="Kind"><Select name="category">{Object.entries(DOC_CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
             <Field label="Link (starts with https://)"><input name="url" type="url" required pattern="https://.*" placeholder="https://drive.google.com/…" /></Field>
             <Field label="Note (optional)"><input name="description" maxLength={500} /></Field>
-            <label><input name="committeeOnly" type="checkbox" /> Only the admin and committee can see this</label>
+            <label className="check"><input name="committeeOnly" type="checkbox" /> Only the admin and committee can see this</label>
           </Form>
         </div>
       )}
@@ -55,7 +56,7 @@ function Documents() {
 }
 
 export function ListingsPage() {
-  return <SocietyLayout><Listings /></SocietyLayout>;
+  return <SocietyLayout><NeighbourTabs /><Listings /></SocietyLayout>;
 }
 
 function Listings() {
@@ -95,7 +96,7 @@ function Listings() {
           <option value="">Everything</option>
           {Object.entries(LISTING_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
-        <label><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); list.setOffset(0); }} /> My posts</label>
+        <label className="check"><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); list.setOffset(0); }} /> My posts</label>
       </div>
       {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">Nothing here.</p></div>}
       {(list.rows ?? []).map((l) => (
@@ -119,7 +120,7 @@ function Listings() {
 }
 
 export function LostFoundPage() {
-  return <SocietyLayout><LostFound /></SocietyLayout>;
+  return <SocietyLayout><NeighbourTabs /><LostFound /></SocietyLayout>;
 }
 
 function LostFound() {

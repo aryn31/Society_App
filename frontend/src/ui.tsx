@@ -251,6 +251,8 @@ const optionsOf = (node: ReactNode): ReactNode[] =>
 /**
  * A dropdown with a styled list, used instead of the browser's own. It is written like a
  * <select>: <option> children, name, value or defaultValue, required, and onChange(e.target.value).
+ * The <option>s must be direct children (or inside fragments and arrays). A custom component that renders
+ * options is not seen, so the dropdown would start empty: call such a helper as a function instead.
  */
 export function Select(props: {
   name?: string;

@@ -406,3 +406,27 @@ select:disabled { opacity: .55; cursor: default; }
 .badge.absent { background: #fdeceb; color: #8c2f2a; }
 .badge.leave { background: #eef0f2; color: var(--muted); }
 small.overdue { color: #8c2f2a; font-weight: 600; }
+
+/* A checkbox in the filter bar keeps its own size instead of stretching like a text box. */
+.filters label.check { display: inline-flex; align-items: center; gap: .4rem; }
+.filters label.check input { flex: none; min-width: 0; width: auto; }
+
+/* Grouped menu: headings that open and close. */
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group { margin-top: .35rem; }
+.nav-group-head { display: flex; align-items: center; gap: .5rem; width: 100%; background: none; border: 0; box-shadow: none; min-height: 0; padding: .45rem .7rem; border-radius: 8px; color: rgb(255 255 255 / .5); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: left; cursor: pointer; }
+/* Same selector shape as the general button hover (which would otherwise turn the heading near-white). */
+.nav-group-head:hover:not(:disabled) { color: rgb(255 255 255 / .9); background: rgb(255 255 255 / .08); }
+.nav-group-head span:first-child { flex: 1; }
+.nav-group-head svg { transition: transform .15s; transform: rotate(-90deg); }
+.nav-group-head svg.open { transform: none; }
+.nav-group-items { display: flex; flex-direction: column; gap: 2px; }
+.nav-group-items[hidden] { display: none; }
+@media (max-width: 860px) {
+  /* A phone shows one row of links, so the headings go and every link stays. */
+  .nav-group, .nav-group-items, .nav-group-items[hidden] { display: contents; }
+  .nav-group-head { display: none; }
+}
+/* Links used as tabs, for pages that share a section. */
+.tabs a { border-bottom: 3px solid transparent; padding: .6rem 1rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+.tabs a.active { color: var(--accent-strong); border-bottom-color: var(--accent); }

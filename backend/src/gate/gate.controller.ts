@@ -19,6 +19,9 @@ export class GateController {
   @Get('visitors') @RequirePermission('gate.read')
   visitors(@Param('societyId') societyId: string, @Query() query: VisitorQuery) { return this.gate.list(societyId, query); }
 
+  @Get('gate/desk') @RequirePermission('gate.work')
+  desk(@Param('societyId') societyId: string) { return this.gate.desk(societyId); }
+
   @Get('gate/flats') @RequirePermission('gate.work')
   flats(@Param('societyId') societyId: string) { return this.gate.flats(societyId); }
 

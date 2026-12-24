@@ -8,6 +8,7 @@ import { AccountsPage } from './pages/accounts';
 import { ContactsPage } from './pages/contacts';
 import { DocumentsPage, ListingsPage, LostFoundPage } from './pages/board';
 import { EventsPage, PollsPage } from './pages/engage';
+import { GuardDeskPage } from './pages/guard';
 import { PlatformSupportPage, SupportPage } from './pages/support';
 import { ParkingPage } from './pages/parking';
 import { GatePage, MyVisitorsPage } from './pages/gate';
@@ -120,6 +121,7 @@ export function App() {
           <Route path="/society/:societyId/notifications" element={<SignedIn><NotificationsPage /></SignedIn>} />
           <Route path="/society/:societyId/clubhouse" element={<SignedIn><ClubhousePage /></SignedIn>} />
           <Route path="/society/:societyId/blacklist" element={<SignedIn><BlacklistPage /></SignedIn>} />
+          <Route path="/society/:societyId/guard" element={<SignedIn><GuardDeskPage /></SignedIn>} />
           <Route path="/society/:societyId/gate" element={<SignedIn><GatePage /></SignedIn>} />
           <Route path="/society/:societyId/my-visitors" element={<SignedIn><MyVisitorsPage /></SignedIn>} />
           <Route path="/society/:societyId/documents" element={<SignedIn><DocumentsPage /></SignedIn>} />

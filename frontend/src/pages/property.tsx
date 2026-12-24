@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { FlatBilling } from './billing';
+import { PropertyTabs } from './sections';
 import { SocietyLayout, useSociety } from './society';
 
 const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent(
@@ -17,6 +18,7 @@ export function PropertyPage() {
   const { seesMembers, base } = useSociety();
   return (
     <SocietyLayout allowed={seesMembers}>
+      <PropertyTabs />
       <Property key={base} />
     </SocietyLayout>
   );

@@ -9,6 +9,9 @@ import type { ExpectedVisitorDto, VisitorQuery, WalkInDto } from './gate.dto.js'
 
 const COLUMNS = ['v.id', 'v.flat_id', 'v.name', 'v.phone', 'v.kind', 'v.vehicle_number', 'v.purpose', 'v.status', 'v.expected_on', 'v.entered_at', 'v.left_at', 'v.created_at', 'v.slot_id', 'f.number as flat_number', 't.name as tower_name'] as const;
 
+/** A visitor nobody has answered after this long is flagged to the guard. */
+const UNANSWERED_AFTER_MINUTES = 2;
+
 @Injectable()
 export class GateService {
   constructor(
@@ -28,6 +31,32 @@ export class GateService {
         q = q.where((eb) => eb.or([eb('v.name', 'ilike', like), eb('v.phone', 'ilike', like), eb('v.vehicle_number', 'ilike', like), eb('f.number', 'ilike', like)]));
       }
       return q.limit(query.limit).offset(query.offset).execute();
+    });
+  }
+
+  /**
+   * Everything a guard needs on one screen. Someone waiting for more than 2 minutes is flagged as unanswered
+   * and comes with the flat's phone numbers so the guard can call; entry is never approved automatically.
+   */
+  desk(societyId: string) {
+    return this.db.run({ societyId }, async (tx) => {
+      const minutes = sql<number>`floor(extract(epoch FROM (now() - v.created_at)) / 60)::int`;
+      const ordered = (status: VisitorStatus) => this.base(tx).where('v.status', '=', status).limit(100);
+      const waiting = await ordered('waiting').select(minutes.as('waiting_minutes')).orderBy('v.created_at').execute();
+      const phones = waiting.length
+        ? await tx.selectFrom('occupancy').select(['flat_id', 'name', 'phone']).where('flat_id', 'in', waiting.map((w) => w.flat_id))
+          .where('moved_out', 'is', null).where('phone', 'is not', null).orderBy('lives_here', 'desc').execute()
+        : [];
+      return {
+        waiting: waiting.map((w) => ({
+          ...w, unanswered: w.waiting_minutes >= UNANSWERED_AFTER_MINUTES,
+          flat_phones: phones.filter((p) => p.flat_id === w.flat_id).map((p) => ({ name: p.name, phone: p.phone! })),
+        })),
+        approved: await ordered('approved').orderBy('v.created_at').execute(),
+        denied: await ordered('denied').where(sql<boolean>`v.created_at > now() - interval '2 hours'`).orderBy('v.created_at', 'desc').execute(),
+        inside: await ordered('inside').orderBy('v.entered_at').execute(),
+        expected_today: await ordered('expected').where('v.expected_on', '=', sql<string>`CURRENT_DATE`).orderBy('v.name').execute(),
+      };
     });
   }
 
@@ -117,7 +146,7 @@ export class GateService {
       await tx.updateTable('visitor').set({ status: approve ? 'approved' : 'denied', decided_by: user.userId }).where('id', '=', id).execute();
       const guards = await this.notifications.idsWithRole(tx, societyId, ['guard']);
       await this.notifications.notify(tx, societyId, guards, {
-        kind: 'visitor_decision', title: `${v.name} was ${approve ? 'approved' : 'denied'}`, link: `/society/${societyId}/gate`,
+        kind: 'visitor_decision', title: `${v.name} was ${approve ? 'approved' : 'denied'}`, link: `/society/${societyId}/guard`,
       });
       await this.audit.record(tx, { societyId, actorUserId: user.userId, action: approve ? 'visitor.approved' : 'visitor.denied', entityType: 'visitor', entityId: id, detail: { name: v.name } });
     });

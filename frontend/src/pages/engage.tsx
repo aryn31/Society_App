@@ -142,6 +142,7 @@ function Polls() {
               </li>
             ))}
           </ul>
+          {p.open && p.my_votes.length === 0 && !managesEvents && <p className="muted">Only people who live in a flat can vote. The result shows when the poll closes.</p>}
           {p.total_votes !== null && <p className="muted">{p.total_votes} flat{p.total_votes === 1 ? '' : 's'} voted.</p>}
           {managesEvents && p.open && <ConfirmButton label="Close now" confirm="Confirm close" run={async () => { await api(`${base}/polls/${p.id}/close`, 'POST'); list.reload(); }} />}
         </div>

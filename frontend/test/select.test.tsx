@@ -86,3 +86,23 @@ describe('Select', () => {
     expect(form.checkValidity()).toBe(false);
   });
 });
+
+describe('Select with options from a helper', () => {
+  // Select reads its <option> children directly. A helper called as a function works; the same helper used
+  // as <Helper /> hides the options, and the dropdown starts empty (a bug that once reached the gate forms).
+  const kinds = () => <>{['guest', 'delivery'].map((k) => <option key={k} value={k}>{k}</option>)}</>;
+
+  it('starts on the first option and submits it when called as a function', async () => {
+    const user = userEvent.setup();
+    let submitted = '';
+    render(
+      <form onSubmit={(e) => { e.preventDefault(); submitted = String(new FormData(e.currentTarget).get('kind')); }}>
+        <Select name="kind">{kinds()}</Select>
+        <button>Go</button>
+      </form>,
+    );
+    expect(screen.getByRole('combobox').textContent).toBe('guest');
+    await user.click(screen.getByText('Go'));
+    expect(submitted).toBe('guest');
+  });
+});

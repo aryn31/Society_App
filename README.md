@@ -25,6 +25,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Maintenance: assets (lifts, pumps, generators and so on) with a repeat schedule, jobs (pending, in progress, completed) with cost, service history, reminders before the due date
 - Staff and vendors: staff records with duty times, daily attendance and a monthly summary; vendors with contracts (expiry reminders), service history and amounts owed
 - Accounts: expenses by category (paid, or owed to a vendor and paid later), monthly budgets against actual spending, and an income, expense and vendor report with CSV export. Collected payments count as income automatically
+- Guard desk: a page for guards (the first thing a guard sees after signing in) that updates by itself every 10 seconds, so a resident's answer shows up without reloading. It shows who is waiting for an answer (flagged "no answer yet" after 2 minutes, with the flat's phone numbers to call; nobody is ever let in automatically), who is allowed and can be let in, who was turned down, who is expected today, and who is inside now (with parking and mark left), along with the code check-in, vehicle check and a form for someone at the gate. It is laid out for a phone
 - Gate: residents announce a visitor and give them a 6 digit code; the guard checks them in by code, logs entry and exit, or logs someone at the gate who then waits for the flat's allow or deny. Blacklisted people are turned away
 - Parking: an overview of every flat's slots with the vehicle parked in each (the admin sets it, only from that flat's own vehicles, one slot per vehicle), and visitor slots that the guard gives to a visitor who is inside; a slot frees when the visitor leaves. Residents choose which of their own vehicles uses their slot from My flat. At the gate the guard can type a vehicle number (spaces and dashes ignored) and see whether it is a resident vehicle (flat and slot), an expected or waiting visitor, or blacklisted
 - Events: the admin or committee posts an event (time, place, optional capacity) and everyone is notified; residents say they are going with up to 10 guests, change it or withdraw; capacity counts guests; cancelling notifies those going; organisers see who is coming
@@ -59,7 +60,7 @@ Every milestone in the plan (1 to 6) is built. What remains is listed under "Lef
 Razorpay has only been tested against a stand-in gateway and real signature checks, not live Razorpay. Try it with
 Razorpay test keys before relying on it (Billing, Charges & settings, Online payments).
 
-The resident mobile app and the guard's gate screen are also not built.
+The resident mobile app is also not built. The guard desk works in a phone's browser but is not a separate app.
 
 Left over: society logo upload and photos or video on complaints (both need file storage), blocking features
 a plan does not include (there are no optional modules yet), and push notifications (device tokens are
@@ -136,6 +137,19 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (grouped menu)
+
+- The society menu is grouped under headings that open and close, instead of one list of about 30 entries: People & property, Money, Operations, Safety & gate, Community, Neighbours, My home, and Admin. Overview, the Guard desk and Notifications stay on top. The group holding the page you are on is always open; the first group for the role starts open (a guard's is Safety & gate, a resident's is My home); the rest remember how you left them. Towers is now a tab of Property, Marketplace and Lost & found are tabs of Neighbours, and Charges & settings is reached through the Billing tab it already had. On a phone the headings are dropped and every link stays in the one row. Frontend only; no permission changed. Removed the stale "Coming soon: Community" row.
+
+### 24 December 2026 (guard review)
+
+- Checked every page in a guard's menu against the server. Fixes: the Guard desk is now first in the guard's menu; Bookings is hidden for guards and staff (the server still accepts a booking from them); a guard's notification about a resident's answer opens the Guard desk; Polls tells someone who cannot vote why. Everything else a guard can open works; what they cannot open (members, billing, property, maintenance, accounts, support, settings) is refused by the server.
+
+### 24 December 2026 (guard desk)
+
+- Guard desk page (`/society/:id/guard`, backend `gate/desk`): one screen for the guard's whole shift, refreshing every 10 seconds, with the "unanswered after 2 minutes" flag from the PRD. Guards who hold only that role are sent there when they open their society. The check-in code, vehicle check and walk-in form are shared with the Gate page. No sound or push alert yet when someone answers.
+- Fixed: the "Kind" dropdown on the visitor forms (Gate, guard desk, My visitors) and on emergency contacts started empty, so saving without choosing failed. They now start on the first option; a test covers it.
 
 ### 24 December 2026 (group manager is the head of the group)
 
