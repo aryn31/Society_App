@@ -496,6 +496,22 @@ export interface Database {
     closed_at: ColumnType<Date | null, never, Date | null>;
   };
   support_message: { id: Generated<string>; society_id: string; ticket_id: string; author_id: string; from_platform: boolean; body: string; created_at: CreatedAt };
+  lost_found_item: {
+    id: Generated<string>;
+    society_id: string;
+    kind: 'lost' | 'found';
+    title: string;
+    description: string | null;
+    place: string | null;
+    happened_on: string;
+    contact_phone: string | null;
+    reported_by: string;
+    status: ColumnType<'open' | 'resolved' | 'removed', never, 'open' | 'resolved' | 'removed'>;
+    resolved_note: ColumnType<string | null, never, string | null>;
+    removed_reason: ColumnType<string | null, never, string>;
+    created_at: CreatedAt;
+    resolved_at: ColumnType<Date | null, never, Date>;
+  };
   notice_target: { society_id: string; notice_id: string; value: string };
   visitor: {
     id: Generated<string>;

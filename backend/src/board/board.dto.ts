@@ -61,3 +61,36 @@ export class RemoveListingDto {
   @ApiProperty() @Trim() @IsString() @Length(1, 300)
   reason: string;
 }
+
+export class LostFoundDto {
+  @ApiProperty({ enum: ['lost', 'found'] }) @IsIn(['lost', 'found'])
+  kind: 'lost' | 'found';
+
+  @ApiProperty() @Trim() @IsString() @Length(1, 120)
+  title: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(1000)
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Where it was lost or found' }) @IsOptional() @Trim() @IsString() @MaxLength(160)
+  place?: string;
+
+  @ApiProperty({ description: 'YYYY-MM-DD' }) @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'must be YYYY-MM-DD' })
+  date: string;
+
+  @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(30)
+  contactPhone?: string;
+}
+
+export class LostFoundQuery extends PageQuery {
+  @ApiPropertyOptional({ enum: ['lost', 'found'] }) @IsOptional() @IsIn(['lost', 'found'])
+  kind?: 'lost' | 'found';
+
+  @ApiPropertyOptional({ enum: ['open', 'resolved'] }) @IsOptional() @IsIn(['open', 'resolved'])
+  status?: 'open' | 'resolved';
+}
+
+export class ResolveDto {
+  @ApiPropertyOptional({ description: 'For example who it was returned to' }) @IsOptional() @Trim() @IsString() @MaxLength(300)
+  note?: string;
+}

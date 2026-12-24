@@ -80,3 +80,37 @@ describe('listings', () => {
     await as(res.accessToken).post(`/listings/${id}/close`).expect(409);
   });
 });
+
+describe('lost and found', () => {
+  let id: string;
+  const day = () => new Date().toISOString().slice(0, 10);
+  it('lets anyone report, guards included, and tells the guards about found items', async () => {
+    await as(res.accessToken).post('/lost-found', { kind: 'lost', title: 'Keys', date: '2999-01-01' }).expect(400);
+    await as(res.accessToken).post('/lost-found', { kind: 'lost', title: 'Keys' }).expect(400);
+    id = (await as(res.accessToken).post('/lost-found', { kind: 'lost', title: 'Blue umbrella', place: 'Lobby', date: day() }).expect(201)).body.id;
+    await as(other.accessToken).post('/lost-found', { kind: 'found', title: 'House keys', place: 'Parking', date: day(), contactPhone: '9000000000' }).expect(201);
+    await as(guard.accessToken).post('/lost-found', { kind: 'found', title: 'Wallet', date: day() }).expect(201);
+    expect(JSON.stringify((await as(guard.accessToken).get('/notifications').expect(200)).body)).toContain('Found: House keys');
+  });
+
+  it('lists open reports with filters and shows who reported', async () => {
+    const all = (await as(guard.accessToken).get('/lost-found').expect(200)).body;
+    expect(all).toHaveLength(3);
+    expect((await as(guard.accessToken).get('/lost-found?kind=found').expect(200)).body).toHaveLength(2);
+    expect(all.find((i: { id: string }) => i.id === id)).toMatchObject({ is_mine: false });
+  });
+
+  it('is closed by the reporter only, and removed by the committee with a reason', async () => {
+    await as(other.accessToken).post(`/lost-found/${id}/resolve`, {}).expect(403);
+    await as(res.accessToken).post(`/lost-found/${id}/resolve`, { note: 'Got it back from the guard' }).expect(204);
+    await as(res.accessToken).post(`/lost-found/${id}/resolve`, {}).expect(409);
+    expect((await as(guard.accessToken).get('/lost-found').expect(200)).body).toHaveLength(2);
+    const done = (await as(guard.accessToken).get('/lost-found?status=resolved').expect(200)).body;
+    expect(done).toHaveLength(1);
+    expect(done[0].resolved_note).toBe('Got it back from the guard');
+    const wallet = (await as(guard.accessToken).get('/lost-found').expect(200)).body.find((i: { title: string }) => i.title === 'Wallet').id;
+    await as(res.accessToken).post(`/lost-found/${wallet}/remove`, { reason: 'x' }).expect(403);
+    await as(committee.accessToken).post(`/lost-found/${wallet}/remove`, { reason: 'Duplicate' }).expect(204);
+    expect((await as(guard.accessToken).get('/lost-found').expect(200)).body).toHaveLength(1);
+  });
+});

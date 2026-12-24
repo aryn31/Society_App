@@ -5,7 +5,7 @@ import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
 import { BillingPage } from './pages/billing';
 import { AccountsPage } from './pages/accounts';
-import { DocumentsPage, ListingsPage } from './pages/board';
+import { DocumentsPage, ListingsPage, LostFoundPage } from './pages/board';
 import { EventsPage, PollsPage } from './pages/engage';
 import { PlatformSupportPage, SupportPage } from './pages/support';
 import { ParkingPage } from './pages/parking';
@@ -122,6 +122,7 @@ export function App() {
           <Route path="/society/:societyId/gate" element={<SignedIn><GatePage /></SignedIn>} />
           <Route path="/society/:societyId/my-visitors" element={<SignedIn><MyVisitorsPage /></SignedIn>} />
           <Route path="/society/:societyId/documents" element={<SignedIn><DocumentsPage /></SignedIn>} />
+          <Route path="/society/:societyId/lost-found" element={<SignedIn><LostFoundPage /></SignedIn>} />
           <Route path="/society/:societyId/listings" element={<SignedIn><ListingsPage /></SignedIn>} />
           <Route path="/society/:societyId/support" element={<SignedIn><SupportPage /></SignedIn>} />
           <Route path="/society/:societyId/events" element={<SignedIn><EventsPage /></SignedIn>} />

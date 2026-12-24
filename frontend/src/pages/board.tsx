@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { DOC_CATEGORIES, LISTING_KINDS, type Listing, type SocietyDocument } from '../types';
+import { DOC_CATEGORIES, LISTING_KINDS, type Listing, type LostFoundItem, type SocietyDocument } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, Select, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
 
@@ -109,6 +109,80 @@ function Listings() {
             <button onClick={() => {
               const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
               if (reason?.trim()) void act(() => api(`${base}/listings/${l.id}/remove`, 'POST', { reason: reason.trim() }));
+            }}>Remove</button>
+          )}
+        </div>
+      ))}
+      {list.more && <button onClick={() => list.setOffset(list.offset + 50)}>Show more</button>}
+    </>
+  );
+}
+
+export function LostFoundPage() {
+  return <SocietyLayout><LostFound /></SocietyLayout>;
+}
+
+function LostFound() {
+  const { base, managesEvents: moderates, viewer } = useSociety();
+  const [kind, setKind] = useState('');
+  const [status, setStatus] = useState('open');
+  const list = usePaged<LostFoundItem>(`${base}/lost-found?${new URLSearchParams({ status, ...(kind && { kind }) })}`);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); setError(null); list.reload(); } catch (e) { setError(e); } };
+  return (
+    <>
+      <header>
+        <div><h1>Lost and found</h1><p className="muted">Lost something, or found something that is not yours? Post it here. Found items can be handed to the guard.</p></div>
+        {!viewer && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Report an item'}</button>}
+      </header>
+      <ErrorNote error={error ?? list.error} />
+      {adding && (
+        <div className="card narrow">
+          <Form button="Post" submit={async (d) => {
+            await api(`${base}/lost-found`, 'POST', {
+              kind: d.kind, title: d.title, date: d.date, place: d.place || undefined,
+              description: d.description || undefined, contactPhone: d.phone || undefined,
+            });
+            setAdding(false); setStatus('open'); list.reload();
+          }}>
+            <Field label="I"><Select name="kind"><option value="lost">lost something</option><option value="found">found something</option></Select></Field>
+            <Field label="What is it?"><input name="title" required maxLength={120} placeholder="Blue umbrella" /></Field>
+            <Field label="When"><input name="date" type="date" required max={new Date().toLocaleDateString('en-CA')} defaultValue={new Date().toLocaleDateString('en-CA')} /></Field>
+            <Field label="Where (optional)"><input name="place" maxLength={160} /></Field>
+            <Field label="Phone to contact (optional)"><input name="phone" maxLength={30} /></Field>
+            <Field label="Details (optional)"><textarea name="description" rows={3} maxLength={1000} /></Field>
+          </Form>
+        </div>
+      )}
+      <div className="filters">
+        <Select aria-label="Kind" value={kind} onChange={(e) => { setKind(e.target.value); list.setOffset(0); }}>
+          <option value="">Lost and found</option>
+          <option value="lost">Lost</option>
+          <option value="found">Found</option>
+        </Select>
+        <Select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); list.setOffset(0); }}>
+          <option value="open">Still open</option>
+          <option value="resolved">Returned or found</option>
+        </Select>
+      </div>
+      {(list.rows ?? []).length === 0 && <div className="card"><p className="muted">Nothing here.</p></div>}
+      {(list.rows ?? []).map((i) => (
+        <div className="card" key={i.id}>
+          <h2>{i.title} <Badge value={i.kind} /> {i.status === 'resolved' && <Badge value="resolved" />}</h2>
+          {i.description && <p>{i.description}</p>}
+          <p className="muted">{i.place ? `${i.place} · ` : ''}{formatDate(i.happened_on)} · {i.reported_by_name}{i.contact_phone ? ` · ${i.contact_phone}` : ''}</p>
+          {i.resolved_note && <p>{i.resolved_note}</p>}
+          {i.is_mine && i.status === 'open' && (
+            <button onClick={() => {
+              const note = window.prompt(i.kind === 'lost' ? 'Got it back? Add a note (optional)' : 'Returned to its owner? Add a note (optional)', '');
+              if (note !== null) void act(() => api(`${base}/lost-found/${i.id}/resolve`, 'POST', note.trim() ? { note: note.trim() } : {}));
+            }}>{i.kind === 'lost' ? 'I found it' : 'Returned'}</button>
+          )}
+          {moderates && i.status === 'open' && !i.is_mine && (
+            <button onClick={() => {
+              const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
+              if (reason?.trim()) void act(() => api(`${base}/lost-found/${i.id}/remove`, 'POST', { reason: reason.trim() }));
             }}>Remove</button>
           )}
         </div>

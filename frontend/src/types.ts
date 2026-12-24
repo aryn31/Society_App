@@ -369,3 +369,9 @@ export interface SupportTicket {
 export interface SupportThread extends SupportTicket {
   messages: { id: string; body: string; from_platform: boolean; created_at: string; author: string }[];
 }
+
+export interface LostFoundItem {
+  id: string; kind: 'lost' | 'found'; title: string; description: string | null; place: string | null; happened_on: string;
+  contact_phone: string | null; status: 'open' | 'resolved'; resolved_note: string | null; created_at: string;
+  reported_by_name: string; is_mine: boolean;
+}

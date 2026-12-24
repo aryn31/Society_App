@@ -71,7 +71,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   if (!viewer) links.push([`${path}/notifications`, 'Notifications']);
   if (mayHaveFlat) links.push([`${path}/my-flat`, 'My flat']);
   if (mayHaveFlat) links.push([`${path}/my-visitors`, 'My visitors']);
-  links.push([`${path}/events`, 'Events'], [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/listings`, 'Marketplace']);
+  links.push([`${path}/events`, 'Events'], [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/listings`, 'Marketplace'], [`${path}/lost-found`, 'Lost & found']);
   if (isAdmin) links.push([`${path}/support`, 'Support']);
   if (seesGate) links.push([`${path}/gate`, 'Gate']);
   if (seesParking) links.push([`${path}/parking`, 'Parking']);

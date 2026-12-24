@@ -32,6 +32,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Documents: the admin or committee adds links (https only) to rules, minutes, forms and other papers, optionally for the committee only, and archives old ones; everyone else sees the live public ones
 - Marketplace: residents post items for sale, rent, free, wanted or services (30 days, then they drop off), mark them done, and the admin or committee can remove one with a reason the poster is told
 - Support: a society admin raises a request to the platform team (it works even when the subscription has lapsed), both sides reply in a thread and either can close it; the admin is notified of replies; the platform owner sees every society's requests under Support
+- Lost and found: anyone in the society, guards and staff too, reports something lost or found (what, where, when, phone); found items notify the guards; the reporter marks it returned, and the admin or committee can remove a report with a reason the poster is told
 - Booking: residents request a date and time for the clubhouse or any other facility (party hall, tennis court, guest room and so on) the admin or committee has set up with opening hours and a longest booking; the admin or committee approves, and approved slots cannot overlap within the same facility
 - Blacklist of residents, visitors, vendors and others, visible to guards, managed by the admin and committee
 - Towers in their own menu entry; vehicles page; Directory lookup by name, phone, flat or vehicle number
@@ -134,6 +135,10 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 24 December 2026 (lost and found)
+
+- Lost and found: migration `017_lost_found.sql`, backend in `backend/src/board/lostfound.service.ts`, page "Lost & found" in every member's menu (group managers can read it). Reports stay open until the reporter closes them; no photos (no file storage), and no automatic matching of lost with found.
 
 ### 24 December 2026 (fix)
 
