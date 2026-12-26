@@ -32,7 +32,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Polls: the admin or committee asks a question with 2 to 10 options and a closing time; each flat has one vote, changeable until the poll closes; results show to a person once they have voted, to organisers always, and to everyone after closing
 - Documents: the admin or committee adds links (https only) to rules, minutes, forms and other papers, optionally for the committee only, and archives old ones; everyone else sees the live public ones
 - Support: a society admin raises a request to the platform team (it works even when the subscription has lapsed), both sides reply in a thread and either can close it; the admin is notified of replies; the platform owner sees every society's requests under Support
-- Emergency contacts: a page in every member's menu (group managers can read it) with numbers grouped as security, ambulance, fire brigade, police, hospital and doctors, maintenance, society management, utilities and other; tap to call; the admin or committee adds, edits and removes them, or adds police 100, fire 101, ambulance 108 and 112 in one click
+- Emergency contacts: a page in every member's menu (group managers can read it) with the numbers as cards. Ambulance, fire and police come first as large cards with a big number; everything else (security, hospital, maintenance, management, utilities, other) follows in a grid of colour-coded cards, each with its kind, a full-width Call button and a Copy button. The admin or committee adds, edits and removes them on the card, or adds police 100, fire 101, ambulance 108 and 112 in one click
 - Lost and found: anyone in the society, guards and staff too, reports something lost or found (what, where, when, phone); found items notify the guards; the reporter marks it returned, and the admin or committee can remove a report with a reason the poster is told
 - Booking: residents request a date and time for the clubhouse or any other facility (party hall, tennis court, guest room and so on) the admin or committee has set up with opening hours and a longest booking; the admin or committee approves, and approved slots cannot overlap within the same facility
 - Blacklist of residents, visitors, vendors and others, visible to guards, managed by the admin and committee
@@ -136,6 +136,10 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 26 December 2026 (emergency contact cards)
+
+- The emergency contacts page is now cards instead of lists: ambulance, fire and police as large coloured cards at the top, the rest in one flowing grid with each card's kind shown, a Call button that dials, and a Copy button (it falls back to an older copy method and says if it could not copy). Editing happens in the card. On a phone the cards stack in one column with larger buttons.
 
 ### 26 December 2026 (marketplace removed)
 
