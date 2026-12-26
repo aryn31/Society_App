@@ -1,6 +1,6 @@
 import {
   Building2, ChevronDown, CreditCard, FileClock, Home, LifeBuoy, LogOut, Megaphone, MessageSquareWarning,
-  DoorOpen, ShieldCheck, CalendarDays, Vote, FileText, Store, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
+  DoorOpen, ShieldCheck, CalendarDays, Vote, FileText, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { useSession } from '../session';
 import { Brand, Person } from '../ui';
 
 const ICONS: Record<string, LucideIcon> = {
-  'My flat': DoorOpen, Gate: DoorOpen, 'Guard desk': ShieldCheck, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, Marketplace: Store, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, Neighbours: Store, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
+  'My flat': DoorOpen, Gate: DoorOpen, 'Guard desk': ShieldCheck, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
   Property: Building2, Billing: Receipt, Complaints: MessageSquareWarning, Maintenance: Wrench,
   'Staff & Vendors': HardHat, Accounts: Wallet, Community: Megaphone, Dashboard: LayoutDashboard, Plans: CreditCard,
   Notices: Megaphone, Notifications: Bell, Vehicles: Car, Towers: Landmark, Clubhouse: PartyPopper, Bookings: PartyPopper, Blacklist: Ban, 'Directory': Search, Groups: Network,
@@ -29,7 +29,6 @@ const TONES: Record<string, { color: string; soft: string; icon: LucideIcon }> =
   Operations: { color: '#3a72b3', soft: '#e4edf8', icon: Wrench },
   'Safety & gate': { color: '#c4493f', soft: '#fbe8e5', icon: ShieldCheck },
   Community: { color: '#cf7a1d', soft: '#fdeed9', icon: Megaphone },
-  Neighbours: { color: '#86559f', soft: '#f0e7f5', icon: Store },
   'My home': { color: '#9c6733', soft: '#f6ebdd', icon: Home },
   Admin: { color: '#5a6674', soft: '#ebeef1', icon: Settings },
 };
@@ -37,7 +36,7 @@ const TONES: Record<string, { color: string; soft: string; icon: LucideIcon }> =
 const EMOJI: Record<string, string> = {
   Property: '🏢', Members: '👥', 'Join requests': '🙋', Directory: '📇', Vehicles: '🚗', Billing: '💰', Accounts: '📒',
   Maintenance: '🔧', 'Staff & Vendors': '🧑‍🔧', Gate: '🚪', Parking: '🅿️', Blacklist: '🚫', 'Emergency contacts': '🚨',
-  Notices: '📣', Complaints: '📝', Events: '🎉', Polls: '🗳️', Documents: '📄', Bookings: '🏛️', Neighbours: '🛍️',
+  Notices: '📣', Complaints: '📝', Events: '🎉', Polls: '🗳️', Documents: '📄', Bookings: '🏛️', 'Lost & found': '🔎',
   'My flat': '🏠', 'My visitors': '🤝', Support: '🛟', Settings: '⚙️', 'Audit logs': '🔍', 'Guard desk': '🛡️',
   Notifications: '🔔', Dashboard: '📊', Societies: '🏘️', Groups: '🌐', Plans: '🏷️', 'Audit log': '🔍',
 };

@@ -470,21 +470,6 @@ export interface Database {
     created_at: CreatedAt;
     archived_at: ColumnType<Date | null, never, Date>;
   };
-  listing: {
-    id: Generated<string>;
-    society_id: string;
-    kind: 'sale' | 'rent' | 'wanted' | 'service' | 'free';
-    title: string;
-    description: string | null;
-    price_paise: number | null;
-    contact_phone: string | null;
-    flat_id: string;
-    posted_by: string;
-    status: ColumnType<'active' | 'closed' | 'removed', never, 'active' | 'closed' | 'removed'>;
-    removed_reason: ColumnType<string | null, never, string>;
-    created_at: CreatedAt;
-    expires_at: ColumnType<Date, never, never>;
-  };
   support_ticket: {
     id: Generated<string>;
     number: ColumnType<number, never, never>;

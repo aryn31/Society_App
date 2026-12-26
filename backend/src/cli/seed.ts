@@ -58,8 +58,8 @@ const SOCIETIES: {
     status: 'setup',
     people: [
       ['admin@demo.test', 'Kiran Rao', 'society_admin'],
-      // Same person as in Sample Heights, to show membership of two societies.
-      ['resident@sample.test', 'Ravi Deshpande', 'committee'],
+      // A resident belongs to one society only; each society has its own people.
+      ['committee@demo.test', 'Anita Menon', 'committee'],
       ['resident@demo.test', 'Lata Iyer', 'resident'],
     ],
     pending: [['guard@demo.test', 'Mohan Das', 'guard']],

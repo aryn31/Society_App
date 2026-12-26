@@ -16,8 +16,3 @@ export function PropertyTabs() {
   const { path } = useSociety();
   return <SectionTabs label="Property" tabs={[[`${path}/property`, 'Flats'], [`${path}/towers`, 'Towers']]} />;
 }
-
-export function NeighbourTabs() {
-  const { path } = useSociety();
-  return <SectionTabs label="Neighbours" tabs={[[`${path}/listings`, 'Marketplace'], [`${path}/lost-found`, 'Lost & found']]} />;
-}

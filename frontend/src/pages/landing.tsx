@@ -1,6 +1,6 @@
 import {
   ArrowRight, Building2, CalendarDays, Car, DoorOpen, FileClock, KeyRound, MessageSquareWarning, Network, Receipt,
-  ShieldCheck, Store, Wallet, Wrench, type LucideIcon,
+  PackageSearch, ShieldCheck, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -19,14 +19,14 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; tone: string }[
   { icon: Wrench, title: 'Repairs and upkeep', text: 'Lifts, pumps and generators on a schedule, jobs with costs, and reminders before service is due.', tone: 'blue' },
   { icon: Wallet, title: 'Accounts', text: 'Expenses, vendor dues, monthly budgets and an income and expense report you can download.', tone: 'green' },
   { icon: CalendarDays, title: 'Community', text: 'Events with RSVPs, polls with one vote per flat, facility bookings with no clashes, notices and documents.', tone: 'saffron' },
-  { icon: Store, title: 'Neighbours', text: 'A marketplace, lost and found, and an emergency contacts page everyone can reach in a tap.', tone: 'plum' },
+  { icon: PackageSearch, title: 'Lost and found', text: 'Report what you lost or found, and keep an emergency contacts page everyone can reach in a tap.', tone: 'plum' },
   { icon: Network, title: 'Groups of societies', text: 'One person can head a group: add societies, look after their admins and see all activity in one place.', tone: 'teal' },
 ];
 
 const PEOPLE = [
   ['Committee and admin', 'Run the society from one place and see what needs attention today.'],
   ['Treasurer', 'Bills, payments, expenses and budgets, without the spreadsheets.'],
-  ['Residents', 'Your flat, your bills, your visitors, complaints, bookings, polls and neighbours, on your phone.'],
+  ['Residents', 'Your flat, your bills, your visitors, complaints, bookings, polls and lost property, on your phone.'],
   ['Security guards', 'A desk made for the gate: who is waiting, who is allowed, who is inside.'],
   ['Staff', 'See the jobs and complaints given to you, and move them along.'],
   ['Group heads', 'Oversee every society in your group without signing in to each one.'],

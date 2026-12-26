@@ -49,38 +49,6 @@ describe('documents', () => {
   });
 });
 
-describe('listings', () => {
-  let id: string;
-  it('is for people living in a flat', async () => {
-    await as(other.accessToken).post('/listings', { kind: 'sale', title: 'Sofa' }).expect(403);
-    await as(guard.accessToken).post('/listings', { kind: 'sale', title: 'Sofa' }).expect(403);
-    await as(res.accessToken).post('/listings', { kind: 'free', title: 'Books', pricePaise: 100 }).expect(400);
-    id = (await as(res.accessToken).post('/listings', { kind: 'sale', title: 'Sofa', pricePaise: 500000, contactPhone: '9876543210' }).expect(201)).body.id;
-  });
-
-  it('shows everyone active listings with the poster and flat, and the poster their own', async () => {
-    const seen = (await as(guard.accessToken).get('/listings').expect(200)).body;
-    expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ title: 'Sofa', tower: 'A', flat_number: '1', is_mine: false });
-    expect((await as(res.accessToken).get('/listings?mine=true').expect(200)).body).toHaveLength(1);
-    expect((await as(other.accessToken).get('/listings?mine=true').expect(200)).body).toHaveLength(0);
-    expect((await as(res.accessToken).get('/listings?kind=rent').expect(200)).body).toHaveLength(0);
-  });
-
-  it('is closed only by its poster and removed by the committee with a reason', async () => {
-    await as(other.accessToken).post(`/listings/${id}/close`).expect(403);
-    await as(res.accessToken).post(`/listings/${id}/remove`, { reason: 'x' }).expect(403);
-    await as(committee.accessToken).post(`/listings/${id}/remove`, {}).expect(400);
-    await as(committee.accessToken).post(`/listings/${id}/remove`, { reason: 'Not allowed here' }).expect(204);
-    await as(committee.accessToken).post(`/listings/${id}/remove`, { reason: 'again' }).expect(409);
-    expect((await as(guard.accessToken).get('/listings').expect(200)).body).toHaveLength(0);
-    expect(JSON.stringify((await as(res.accessToken).get('/notifications').expect(200)).body)).toContain('Not allowed here');
-    const mine = (await as(res.accessToken).get('/listings?mine=true').expect(200)).body;
-    expect(mine[0].status).toBe('removed');
-    await as(res.accessToken).post(`/listings/${id}/close`).expect(409);
-  });
-});
-
 describe('lost and found', () => {
   let id: string;
   const day = () => new Date().toISOString().slice(0, 10);

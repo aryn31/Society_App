@@ -6,7 +6,7 @@ import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } fr
 import { BillingPage } from './pages/billing';
 import { AccountsPage } from './pages/accounts';
 import { ContactsPage } from './pages/contacts';
-import { DocumentsPage, ListingsPage, LostFoundPage } from './pages/board';
+import { DocumentsPage, LostFoundPage } from './pages/board';
 import { EventsPage, PollsPage } from './pages/engage';
 import { GuardDeskPage } from './pages/guard';
 import { PlatformSupportPage, SupportPage } from './pages/support';
@@ -128,7 +128,8 @@ export function App() {
           <Route path="/society/:societyId/documents" element={<SignedIn><DocumentsPage /></SignedIn>} />
           <Route path="/society/:societyId/lost-found" element={<SignedIn><LostFoundPage /></SignedIn>} />
           <Route path="/society/:societyId/emergency-contacts" element={<SignedIn><ContactsPage /></SignedIn>} />
-          <Route path="/society/:societyId/listings" element={<SignedIn><ListingsPage /></SignedIn>} />
+          {/* The marketplace is gone; an old link goes to the page that took its place in the menu. */}
+          <Route path="/society/:societyId/listings" element={<Navigate to="../lost-found" replace relative="path" />} />
           <Route path="/society/:societyId/support" element={<SignedIn><SupportPage /></SignedIn>} />
           <Route path="/society/:societyId/events" element={<SignedIn><EventsPage /></SignedIn>} />
           <Route path="/society/:societyId/polls" element={<SignedIn><PollsPage /></SignedIn>} />

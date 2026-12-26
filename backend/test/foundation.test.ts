@@ -13,6 +13,7 @@ let owner: Awaited<ReturnType<typeof createOwner>>;
 let ownerToken: string;
 let a: Awaited<ReturnType<typeof createSociety>>;
 let b: Awaited<ReturnType<typeof createSociety>>;
+let residentOfA: { accessToken: string };
 
 beforeAll(async () => {
   h = await startApp();
@@ -24,6 +25,7 @@ beforeAll(async () => {
   ownerToken = response.body.accessToken;
   a = await createSociety(h, ownerToken, 'alpha');
   b = await createSociety(h, ownerToken, 'bravo');
+  residentOfA = await addMember(h, a, 'only-here@alpha.test', 'resident');
 });
 beforeEach(clearRateLimits);
 afterAll(() => h?.app.close());
@@ -38,7 +40,8 @@ describe('tenant isolation', () => {
     for (const [path, operations] of paths) {
       for (const method of Object.keys(operations) as ('get' | 'post' | 'patch' | 'put' | 'delete')[]) {
         const url = path.replace('{societyId}', b.id).replace(/\{\w+\}/g, randomUUID());
-        for (const token of [a.accessToken, ownerToken]) {
+        // The admin of another society, a mere resident of it, and the platform owner without a society scope.
+        for (const token of [a.accessToken, residentOfA.accessToken, ownerToken]) {
           const response = await h.http[method](url).set(bearer(token)).send({});
           expect(response.status, `${method.toUpperCase()} ${path}`).toBe(403);
         }
@@ -46,6 +49,33 @@ describe('tenant isolation', () => {
         expect(anonymous.status, `anonymous ${method.toUpperCase()} ${path}`).toBe(401);
       }
     }
+  });
+
+  it('keeps a resident to their own society, even when they know the ids of another society’s records', async () => {
+    const asAdminB = (m: 'get' | 'post', p: string, body: object = {}) => h.http[m](`/v1/societies/${b.id}${p}`).set(bearer(b.accessToken)).send(body);
+    const mineOfA = (m: 'get' | 'post' | 'put', p: string, body: object = {}) => h.http[m](`/v1/societies/${a.id}${p}`).set(bearer(residentOfA.accessToken)).send(body);
+    const tower = (await asAdminB('post', '/towers', { name: 'B1' }).expect(201)).body.id;
+    const flatB = (await asAdminB('post', '/flats', { towerId: tower, number: '1' }).expect(201)).body.id;
+    const complaintB = (await asAdminB('post', '/complaints', { category: 'plumbing', title: 'Leak', description: 'Dripping tap in the kitchen' }).expect(201)).body.id;
+    const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const eventB = (await asAdminB('post', '/events', { title: 'Bravo party', startsAt: inTwoDays }).expect(201)).body.id;
+    const pollB = (await asAdminB('post', '/polls', { question: 'Paint?', options: ['Yes', 'No'], closesAt: inTwoDays }).expect(201)).body.id;
+
+    // The URL says society A, the record belongs to society B: it does not exist as far as A can tell.
+    await mineOfA('get', `/complaints/${complaintB}`).expect(404);
+    await mineOfA('post', `/complaints/${complaintB}/comments`, { text: 'hello' }).expect(404);
+    await mineOfA('put', `/events/${eventB}/rsvp`, {}).expect(404);
+    await mineOfA('post', `/polls/${pollB}/vote`, { optionId: randomUUID() }).expect(404);
+    // Naming society B's flat does not make it theirs.
+    await mineOfA('post', '/my-visitors', { flatId: flatB, name: 'Sneaky', kind: 'guest', expectedOn: new Date().toISOString().slice(0, 10) }).expect(403);
+    // And nothing of B's shows up in A's lists.
+    expect(JSON.stringify((await mineOfA('get', '/events').expect(200)).body)).not.toContain('Bravo party');
+    expect(JSON.stringify((await mineOfA('get', '/polls').expect(200)).body)).not.toContain('Paint?');
+    expect((await mineOfA('get', '/my-complaints').expect(200)).body).toHaveLength(0);
+    // The person's own account lists only the society they belong to.
+    const me = (await h.http.get('/v1/me').set(bearer(residentOfA.accessToken)).expect(200)).body;
+    expect(me.societies.map((x: { id: string }) => x.id)).toEqual([a.id]);
+    expect(me.groups).toEqual([]);
   });
 
   it('cannot reach another society’s record through its own society URL', async () => {

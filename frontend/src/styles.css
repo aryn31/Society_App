@@ -497,11 +497,7 @@ aside .logo { box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5); }
 
 /* Tags: a small coloured label for a kind of thing. */
 .tag { display: inline-block; padding: .12rem .6rem; border-radius: 99px; font-size: .74rem; font-weight: 700; letter-spacing: .02em; background: var(--accent-soft); color: var(--accent-strong); }
-.tag.sale, .tag.found { background: #e3f3ea; color: #23703f; }
-.tag.rent { background: #e4edf8; color: #2c5d96; }
-.tag.wanted { background: var(--warm-soft); color: var(--warm-strong); }
-.tag.service { background: var(--accent-soft); color: var(--accent-strong); }
-.tag.free { background: #f0e7f5; color: #6c4083; }
+.tag.found { background: #e3f3ea; color: #23703f; }
 .tag.lost { background: #fbe8e5; color: #a93f36; }
 
 /* A bar that fills: places taken, votes received. */
@@ -539,22 +535,18 @@ p.actions { margin: .6rem 0 0; }
 .poll-bar { height: 12px; }
 .poll-option .actions { margin-top: .6rem; }
 
-/* Marketplace and Lost & found */
+/* Lost & found */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.1rem; }
 .card.tile { display: flex; flex-direction: column; padding: 0; overflow: hidden; transition: transform .15s, box-shadow .15s; }
 .card.tile:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -18px rgb(74 52 24 / .35); }
 .card.tile.dim { opacity: .7; }
 .thumb { display: grid; place-items: center; height: 7rem; background: var(--accent-soft); color: var(--accent); }
-.thumb.sale, .thumb.found { background: #e3f3ea; color: #2e8a58; }
-.thumb.rent { background: #e4edf8; color: #3a72b3; }
-.thumb.wanted { background: var(--warm-soft); color: var(--warm-strong); }
-.thumb.free { background: #f0e7f5; color: #86559f; }
+.thumb.found { background: #e3f3ea; color: #2e8a58; }
 .thumb.lost { background: #fbe8e5; color: #c4493f; }
 .tile-body { display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem 1.1rem; flex: 1; }
 .tile-body h2 { margin: 0; font-size: 1.05rem; }
 .tile-body p { margin: 0; }
 .tile-top { display: flex; gap: .4rem; align-items: center; }
-.price { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tile-who { display: flex; align-items: center; gap: .6rem; margin-top: auto !important; padding-top: .6rem; }
 .tile-who .avatar { width: 30px; height: 30px; font-size: .7rem; }
@@ -736,7 +728,7 @@ button:not(:disabled):active { transform: translateY(1px) scale(.985); }
 /* Fonts: a warm serif for titles, greetings and the big numbers; the clean sans for everything you read and click. */
 h1, .greeting h1, .hero h1, .caption p, .land-hero h1 { font-family: var(--display); font-optical-sizing: auto; font-weight: 600; letter-spacing: -.01em; }
 .content > header h1 { font-size: 1.8rem; line-height: 1.15; }
-.stat strong, .desk-count strong, .date-badge strong, .chart-summary strong, .price, .poll-count, .empty strong { font-family: var(--display); font-weight: 600; }
+.stat strong, .desk-count strong, .date-badge strong, .chart-summary strong, .poll-count, .empty strong { font-family: var(--display); font-weight: 600; }
 .stat strong { font-size: 1.65rem; }
 .desk-count strong { font-size: 2.2rem; }
 .empty strong { font-size: 1.2rem; }
@@ -861,3 +853,8 @@ h1, .greeting h1, .hero h1, .caption p, .land-hero h1 { font-family: var(--displ
   .land-nav .brand { font-size: 1rem; }
   .land-nav .button { padding: .5rem .85rem; font-size: .88rem; }
 }
+
+/* The hero only runs into the tiles below it when there are tiles. Without them (a resident's overview), it keeps normal
+   padding and leaves a clear gap before the cards. */
+.shell .hero:not(:has(+ .stats)) { min-height: 15rem; padding-bottom: 1.8rem; margin-bottom: 1.5rem; }
+@media (max-width: 860px) { .shell .hero:not(:has(+ .stats)) { min-height: 11rem; padding-bottom: 1.2rem; margin-bottom: 1.1rem; } }

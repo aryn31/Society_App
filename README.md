@@ -31,7 +31,6 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Events: the admin or committee posts an event (time, place, optional capacity) and everyone is notified; residents say they are going with up to 10 guests, change it or withdraw; capacity counts guests; cancelling notifies those going; organisers see who is coming
 - Polls: the admin or committee asks a question with 2 to 10 options and a closing time; each flat has one vote, changeable until the poll closes; results show to a person once they have voted, to organisers always, and to everyone after closing
 - Documents: the admin or committee adds links (https only) to rules, minutes, forms and other papers, optionally for the committee only, and archives old ones; everyone else sees the live public ones
-- Marketplace: residents post items for sale, rent, free, wanted or services (30 days, then they drop off), mark them done, and the admin or committee can remove one with a reason the poster is told
 - Support: a society admin raises a request to the platform team (it works even when the subscription has lapsed), both sides reply in a thread and either can close it; the admin is notified of replies; the platform owner sees every society's requests under Support
 - Emergency contacts: a page in every member's menu (group managers can read it) with numbers grouped as security, ambulance, fire brigade, police, hospital and doctors, maintenance, society management, utilities and other; tap to call; the admin or committee adds, edits and removes them, or adds police 100, fire 101, ambulance 108 and 112 in one click
 - Lost and found: anyone in the society, guards and staff too, reports something lost or found (what, where, when, phone); found items notify the guards; the reporter marks it returned, and the admin or committee can remove a report with a reason the poster is told
@@ -51,7 +50,7 @@ residential complexes. Many societies use one service, and each sees only its ow
 - Dashboards: society (flats, money collected and pending, six-month trend, open complaints, upcoming bookings, latest notices) and Super Admin (societies, residents, pending payments, revenue, renewals due)
 - Subscription states: a society moves to grace (15 days), restricted (read-only, residents can still pay) and suspended
   when its subscription lapses, with reminders; the platform owner records payments by hand and renews
-- Separate data for each society, enforced in the application and the database
+- Separate data for each society, enforced in the application and the database. A resident can reach only the society they belong to: every other society's pages, records and lists are refused, even with the right ids, and typing another address in the browser brings them back to their own society
 
 ## Not built yet
 
@@ -137,6 +136,15 @@ cd frontend && npm test
 - Do not use the sample accounts on any server others can reach.
 
 ## Changelog
+
+### 26 December 2026 (marketplace removed)
+
+- Removed the marketplace: its page, routes, permission and notification, and its database table (migration `020_drop_listings.sql`, which deletes any posts still in it). Lost & found now sits in the Community menu group with no tab strip, the old `/listings` address redirects to it, and the landing page's card is now "Lost and found". Lost & found's moderation permission is renamed `lostfound.moderate`. `PRD.md` still lists property sale and rent as planned work; it is the plan, so it is unchanged.
+
+### 26 December 2026 (residents stay in their own society)
+
+- Checked that a resident cannot reach any other society: every read and write on another society is refused (403), records of another society cannot be found by id through their own society's address (404), naming another society's flat does not work, and their account lists only their own society. Added tests for this (`foundation.test.ts`, including the sweep over every society route, now run with a resident's login too).
+- The one way to see two societies was the sample data: `resident@sample.test` was deliberately also a committee member of Demo Residency. The seed now gives Demo Residency its own committee person (`committee@demo.test`, Anita Menon, on a fresh seed), the dev database's extra membership has been ended, and `LOGINS.md` is updated. A person who really holds roles in two societies (for example an admin of one who lives in another) can still switch between them; that is by design.
 
 ### 24 December 2026 (landing page)
 

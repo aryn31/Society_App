@@ -78,12 +78,11 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
 
   const community: NavItem[] = [
     [`${path}/notices`, 'Notices'], [`${path}/complaints`, 'Complaints'], [`${path}/events`, 'Events'],
-    [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'],
+    [`${path}/polls`, 'Polls'], [`${path}/documents`, 'Documents'], [`${path}/lost-found`, 'Lost & found'],
     // Guards and staff do not book facilities; the rest of the society does.
     ...(mayHaveFlat ? [[`${path}/clubhouse`, 'Bookings'] as NavItem] : []),
   ];
   const myHome: NavItem[] = mayHaveFlat ? [[`${path}/my-flat`, 'My flat'], [`${path}/my-visitors`, 'My visitors']] : [];
-  const neighbours: NavItem[] = [[`${path}/listings`, 'Neighbours', [`${path}/lost-found`]]];
   const people: NavItem[] = [
     ...(seesMembers ? [[`${path}/property`, 'Property', [`${path}/towers`]] as NavItem, [`${path}/members`, 'Members'] as NavItem] : []),
     ...(reviewsJoins ? [[`${path}/requests`, 'Join requests'] as NavItem] : []),
@@ -108,10 +107,10 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   // Someone who runs things sees the running of the society first, a guard sees the gate, and a resident their own
   // home. The first group starts open; the rest wait to be opened.
   const groups: NavGroup[] = (seesMembers || isAdmin
-    ? [['People & property', people], ['Money', money], ['Operations', operations], ['Safety & gate', safety], ['Community', community], ['Neighbours', neighbours], ['My home', myHome], ['Admin', admin]]
+    ? [['People & property', people], ['Money', money], ['Operations', operations], ['Safety & gate', safety], ['Community', community], ['My home', myHome], ['Admin', admin]]
     : worksGate
-      ? [['Safety & gate', safety], ['Community', community], ['Neighbours', neighbours], ['People & property', people]]
-      : [['My home', myHome], ['Community', community], ['Neighbours', neighbours], ['People & property', people], ['Safety & gate', safety], ['Money', money], ['Operations', operations]]
+      ? [['Safety & gate', safety], ['Community', community], ['People & property', people]]
+      : [['My home', myHome], ['Community', community], ['People & property', people], ['Safety & gate', safety], ['Money', money], ['Operations', operations]]
   ).map(([title, items]) => ({ title: title as string, items: items as NavItem[] })).filter((g) => g.items.length > 0)
     .map((g, i) => ({ ...g, open: i === 0 }));
   return (

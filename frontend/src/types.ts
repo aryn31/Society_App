@@ -357,13 +357,6 @@ export interface SocietyDocument {
   id: string; title: string; category: keyof typeof DOC_CATEGORIES; url: string; description: string | null;
   committee_only: boolean; created_at: string; archived_at: string | null;
 }
-export const LISTING_KINDS = { sale: 'For sale', rent: 'For rent', wanted: 'Wanted', service: 'Service', free: 'Free' } as const;
-export interface Listing {
-  id: string; kind: keyof typeof LISTING_KINDS; title: string; description: string | null; price_paise: number | null;
-  contact_phone: string | null; status: 'active' | 'closed' | 'removed'; created_at: string; expires_at: string;
-  posted_by_name: string; flat_number: string; tower: string; is_mine: boolean;
-}
-
 export interface SupportTicket {
   id: string; number: number; subject: string; status: 'open' | 'closed'; created_at: string; last_message_at: string;
   society_id: string; society_name: string;

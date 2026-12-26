@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { DOC_CATEGORIES, LISTING_KINDS, type Listing, type LostFoundItem, type SocietyDocument } from '../types';
-import { CircleHelp, FileText, Gift, KeyRound, PackageCheck, PackageSearch, Search, Store, Tag, Wrench, type LucideIcon } from 'lucide-react';
-import { avatarColors, Badge, ConfirmButton, Empty, ErrorNote, Field, Form, formatDate, formatMoney, initials, Select, usePaged } from '../ui';
-import { NeighbourTabs } from './sections';
+import { DOC_CATEGORIES, type LostFoundItem, type SocietyDocument } from '../types';
+import { CircleHelp, FileText, PackageCheck, PackageSearch } from 'lucide-react';
+import { avatarColors, Badge, ConfirmButton, Empty, ErrorNote, Field, Form, formatDate, initials, Select, usePaged } from '../ui';
 import { SocietyLayout, useSociety } from './society';
-
-const LISTING_ICONS: Record<keyof typeof LISTING_KINDS, LucideIcon> = { sale: Tag, rent: KeyRound, wanted: Search, service: Wrench, free: Gift };
 
 export function DocumentsPage() {
   return <SocietyLayout><Documents /></SocietyLayout>;
@@ -64,83 +61,8 @@ function Documents() {
   );
 }
 
-export function ListingsPage() {
-  return <SocietyLayout><NeighbourTabs /><Listings /></SocietyLayout>;
-}
-
-function Listings() {
-  const { base, managesEvents: moderates, mayHaveFlat } = useSociety();
-  const [kind, setKind] = useState('');
-  const [mine, setMine] = useState(false);
-  const list = usePaged<Listing>(`${base}/listings?${new URLSearchParams({ ...(kind && { kind }), ...(mine && { mine: 'true' }) })}`);
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); setError(null); list.reload(); } catch (e) { setError(e); } };
-  return (
-    <>
-      <header>
-        <div><h1>Marketplace</h1><p className="muted">Things neighbours sell, rent, give away or ask for. Posts expire after 30 days.</p></div>
-        {mayHaveFlat && <button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Post something'}</button>}
-      </header>
-      <ErrorNote error={error ?? list.error} />
-      {adding && (
-        <div className="card narrow">
-          <Form button="Post" submit={async (d) => {
-            await api(`${base}/listings`, 'POST', {
-              kind: d.kind, title: d.title, description: d.description || undefined,
-              pricePaise: d.price ? Math.round(Number(d.price) * 100) : undefined, contactPhone: d.phone || undefined,
-            });
-            setAdding(false); list.reload();
-          }}>
-            <Field label="Kind"><Select name="kind">{Object.entries(LISTING_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-            <Field label="Title"><input name="title" required maxLength={120} /></Field>
-            <Field label="Price in rupees (optional)"><input name="price" type="number" min={0} step="0.01" /></Field>
-            <Field label="Phone to contact (optional)"><input name="phone" maxLength={30} /></Field>
-            <Field label="Details (optional)"><textarea name="description" rows={3} maxLength={1000} /></Field>
-          </Form>
-        </div>
-      )}
-      <div className="filters">
-        <Select aria-label="Kind" value={kind} onChange={(e) => { setKind(e.target.value); list.setOffset(0); }}>
-          <option value="">Everything</option>
-          {Object.entries(LISTING_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </Select>
-        <label className="check"><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); list.setOffset(0); }} /> My posts</label>
-      </div>
-      {list.rows && list.rows.length === 0 && <div className="card"><Empty icon={Store} emoji="🛍️" title="Nothing posted yet" hint="Selling a cycle, renting a room, giving something away? Post it for your neighbours." /></div>}
-      <div className="card-grid">
-        {(list.rows ?? []).map((l) => {
-          const Glyph = LISTING_ICONS[l.kind];
-          return (
-            <div className={`card tile${l.status !== 'active' ? ' dim' : ''}`} key={l.id}>
-              <div className={`thumb ${l.kind}`} aria-hidden="true"><Glyph size={30} /></div>
-              <div className="tile-body">
-                <p className="tile-top"><span className={`tag ${l.kind}`}>{LISTING_KINDS[l.kind]}</span>{l.status !== 'active' && <Badge value={l.status} />}</p>
-                <h2>{l.title}</h2>
-                <p className="price">{l.price_paise != null ? formatMoney(l.price_paise) : l.kind === 'free' ? 'Free' : 'Ask for the price'}</p>
-                {l.description && <p className="muted clamp">{l.description}</p>}
-                <p className="tile-who"><span className="avatar" style={avatarColors(l.posted_by_name)} aria-hidden="true">{initials(l.posted_by_name)}</span><span>{l.posted_by_name}<small>{l.tower} {l.flat_number}{l.contact_phone ? ` · ${l.contact_phone}` : ''} · {formatDate(l.created_at)}</small></span></p>
-                <p className="actions">
-                  {l.is_mine && l.status === 'active' && <button onClick={() => void act(() => api(`${base}/listings/${l.id}/close`, 'POST'))}>Mark done</button>}
-                  {moderates && l.status === 'active' && !l.is_mine && (
-                    <button onClick={() => {
-                      const reason = window.prompt('Why is this being removed? The person who posted it will be told.');
-                      if (reason?.trim()) void act(() => api(`${base}/listings/${l.id}/remove`, 'POST', { reason: reason.trim() }));
-                    }}>Remove</button>
-                  )}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {list.more && <button onClick={() => list.setOffset(list.offset + 50)}>Show more</button>}
-    </>
-  );
-}
-
 export function LostFoundPage() {
-  return <SocietyLayout><NeighbourTabs /><LostFound /></SocietyLayout>;
+  return <SocietyLayout><LostFound /></SocietyLayout>;
 }
 
 function LostFound() {
