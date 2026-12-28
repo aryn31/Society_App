@@ -254,6 +254,7 @@ export interface NoticeRow {
   body: string;
   audience: 'all' | 'tower' | 'role' | 'flat';
   targets: string[];
+  expires_at: string | null;
   posted_by: string | null;
   created_at: string;
 }

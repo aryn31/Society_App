@@ -3,6 +3,7 @@ import { statusFor } from '../src/plans/index.js';
 import { NotificationsService } from '../src/notifications/index.js';
 import { SubscriptionsService } from '../src/plans/index.js';
 import { ComplaintsService } from '../src/operations/complaints.service.js';
+import { NoticesService } from '../src/operations/notices.service.js';
 import {
   addMember, adminQuery, bearer, clearRateLimits, createOwner, createSociety, PASSWORD, startApp, type Harness,
 } from './helpers.js';
@@ -115,6 +116,22 @@ describe('notices and notifications', () => {
     expect(await titles(other.accessToken)).toEqual(['Society meeting']);
     expect(await titles(staff.accessToken)).toEqual(['Society meeting', 'Staff only']);
     expect(await titles(s.accessToken)).toHaveLength(3);
+  });
+
+  it('deletes a notice after its optional time', async () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const soon = new Date(Date.now() + 3_600_000).toISOString();
+    await admin().post('/notices', { kind: 'notice', title: 'Gone', body: 'y', audience: 'all', expiresAt: past }).expect(400);
+    const id = (await admin().post('/notices', { kind: 'notice', title: 'Short lived', body: 'y', audience: 'all', expiresAt: soon }).expect(201)).body.id;
+    const titles = async () => (await as(resident.accessToken).get('/notices').expect(200)).body.map((n: { title: string }) => n.title);
+    expect(await titles()).toContain('Short lived');
+    expect(await h.app.get(NoticesService).sweep(s.id)).toBe(0);
+
+    await adminQuery("UPDATE notice SET expires_at = now() - interval '1 minute' WHERE id = $1", [id]);
+    expect(await titles()).not.toContain('Short lived');
+    expect(await h.app.get(NoticesService).sweep(s.id)).toBe(1);
+    expect((await adminQuery('SELECT 1 FROM notice WHERE id = $1', [id])).rowCount).toBe(0);
+    expect(await titles()).toContain('Society meeting');
   });
 
   it('puts notices in the inbox and emails them with retries', async () => {

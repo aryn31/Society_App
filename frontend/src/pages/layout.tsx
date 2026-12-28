@@ -6,7 +6,7 @@ import {
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../session';
-import { Brand, Person } from '../ui';
+import { Brand, Logo, Person } from '../ui';
 
 const ICONS: Record<string, LucideIcon> = {
   'My flat': DoorOpen, Gate: DoorOpen, 'Guard desk': ShieldCheck, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
@@ -117,8 +117,14 @@ export function Layout(props: {
     <div className={`shell ${props.area}`}>
       <aside>
         <div className="side-head">
-          <Brand />
-          <p className="subtitle">{props.subtitle}</p>
+          {props.area === 'society' ? (
+            <p className="brand society-name"><Logo /> <span>{props.subtitle}</span></p>
+          ) : (
+            <>
+              <Brand />
+              <p className="subtitle">{props.subtitle}</p>
+            </>
+          )}
         </div>
         <nav>
           {props.links.map(([to, label]) => (
@@ -137,6 +143,7 @@ export function Layout(props: {
             <button onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Sign out</button>
           </div>
         </div>
+        <p className="side-foot">Powered by <Link to="/">SocietyHub</Link><span>Society management platform</span></p>
       </aside>
       <main style={toneStyle(section?.title, EMOJI[entry?.[1] ?? props.links.find(([to]) => to === pathname)?.[1] ?? ''])}>
         <div className="content">
@@ -145,6 +152,10 @@ export function Layout(props: {
           )}
           {props.children}
         </div>
+        <footer className="page-foot">
+          <Brand className="small" />
+          <span>Society management platform · © {new Date().getFullYear()} SocietyHub</span>
+        </footer>
       </main>
     </div>
   );

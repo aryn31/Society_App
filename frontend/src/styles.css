@@ -921,3 +921,25 @@ h1, .greeting h1, .hero h1, .caption p, .land-hero h1 { font-family: var(--displ
 .flat-card strong { font-size: 1.15rem; }
 
 .tag.solved { background: #e3f4e8; color: #17613a; }
+
+.society-name { line-height: 1.25; }
+.society-name span { overflow-wrap: anywhere; }
+.side-foot { margin: 0; padding: .8rem .5rem 0; border-top: 1px solid rgb(255 255 255 / .14); font-size: .78rem; color: rgb(255 255 255 / .7); display: grid; gap: .15rem; }
+.side-foot a { color: #fff; font-weight: 700; }
+.side-foot span { font-size: .72rem; opacity: .75; }
+
+main { display: flex; flex-direction: column; }
+main > .content { flex: 1 0 auto; width: 100%; }
+.page-foot { margin-top: 2.5rem; padding: 1.1rem 0 .4rem; border-top: 1px solid var(--line, #dfe5e5); display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; color: var(--muted); font-size: .85rem; max-width: 70rem; width: 100%; margin-inline: auto; }
+.page-foot .brand.small { font-size: .95rem; color: var(--ink, inherit); }
+.page-foot .logo { transform: scale(.85); }
+
+/* "Open dashboard" is longer than "Sign in": keep it inside the header pill at every width. */
+.land-nav .button { flex: none; }
+.land-nav .brand { min-width: 0; flex: 0 1 auto; }
+.land-nav.scrolled { width: min(54rem, 100% - 1.5rem); gap: 1.1rem; }
+@media (max-width: 1000px) { .land-nav { gap: 1.1rem; } }
+@media (max-width: 420px) {
+  .land-nav .button { padding: .45rem .7rem; font-size: .82rem; }
+  .land-nav .brand { font-size: .92rem; gap: .4rem; }
+}

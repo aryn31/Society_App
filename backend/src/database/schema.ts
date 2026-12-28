@@ -361,6 +361,7 @@ export interface Database {
     title: string;
     body: string;
     audience: Generated<NoticeAudience>;
+    expires_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
     created_by: string;
     created_at: CreatedAt;
   };

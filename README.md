@@ -137,6 +137,18 @@ cd frontend && npm test
 
 ## Changelog
 
+### 28 December 2026 (landing page header)
+
+- Fixed the "Open dashboard" button hanging out of the header on the landing page (it is longer than "Sign in"). The header now has more room when scrolled, keeps the button whole, and shrinks its text on small phones.
+
+### 28 December 2026 (society name at the top)
+
+- Inside a society, the name at the top of the side menu is now the society's own name instead of SocietyHub. The platform's name moved to a footer: a "Powered by SocietyHub" line at the bottom of the menu, and a footer at the bottom of every page with the SocietyHub name (it links to the home page) and the platform description. The platform owner's own screens still show SocietyHub at the top.
+
+### 28 December 2026 (notices that delete themselves)
+
+- A notice can be given an optional "Delete automatically at" time when it is posted. After that time it disappears from everyone's list at once, and a check every 10 minutes deletes it for good (recorded in the audit log as `notice.expired`). Notices without a time stay until deleted by hand, as before. The time must be in the future. New column by migration `023_notice_expiry.sql`. The notice list shows when a notice will be removed.
+
 ### 28 December 2026 (My flat in tabs)
 
 - A flat's page in My flat is now split into tabs instead of one long page: People (with adding family), Bills (owner or tenant only), Staff, and Vehicles and parking. Each tab shows a count, and the chosen tab is kept in the address so reloading or going Back keeps your place.

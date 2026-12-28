@@ -35,7 +35,7 @@ function Notices() {
           <Form button="Publish" submit={async (d, form) => {
             const targets = [...form.querySelectorAll<HTMLInputElement | HTMLOptionElement>('[data-target]:checked, option[data-target]:checked')]
               .map((el) => el.value);
-            await api(`${base}/notices`, 'POST', { kind: d.kind, title: d.title, body: d.body, audience: d.audience, targets: d.audience === 'all' ? undefined : targets });
+            await api(`${base}/notices`, 'POST', { kind: d.kind, title: d.title, body: d.body, audience: d.audience, targets: d.audience === 'all' ? undefined : targets, expiresAt: d.expiresAt ? new Date(d.expiresAt).toISOString() : undefined });
             setAdding(false);
             setAudience('all');
             list.reload();
@@ -64,6 +64,8 @@ function Notices() {
                 <select multiple size={6}>{flats.data?.map((f) => <option data-target key={f.id} value={f.id}>{f.tower}-{f.number}</option>)}</select>
               </Field>
             )}
+            <Field label="Delete automatically at (optional)"><input name="expiresAt" type="datetime-local" min={new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)} /></Field>
+            <p className="muted">Leave the time empty to keep the notice until you delete it.</p>
             <p className="muted">Everyone it is addressed to gets it in their notifications and by email.</p>
           </Form>
         </div>
@@ -79,7 +81,7 @@ function Notices() {
             )}
           </div>
           <p className="pre">{n.body}</p>
-          <small>{n.posted_by} · {formatDateTime(n.created_at)}{manages ? ` · to ${audienceText(n)}${n.audience !== 'all' && n.audience !== 'role' ? ` (${n.targets.map((t) => names.get(t)).filter(Boolean).join(', ')})` : ''}` : ''}</small>
+          <small>{n.posted_by} · {formatDateTime(n.created_at)}{n.expires_at ? ` · removed automatically ${formatDateTime(n.expires_at)}` : ''}{manages ? ` · to ${audienceText(n)}${n.audience !== 'all' && n.audience !== 'role' ? ` (${n.targets.map((t) => names.get(t)).filter(Boolean).join(', ')})` : ''}` : ''}</small>
         </article>
       ))}
       {(list.offset > 0 || list.more) && (

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateIf,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateIf,
 } from 'class-validator';
 import { ROLES } from '../access/index.js';
 import { PageQuery } from '../common/page.dto.js';
@@ -83,6 +83,10 @@ export class NoticeDto {
   @ApiPropertyOptional({ description: 'Tower ids, role names or flat ids, matching the audience' })
   @ValidateIf((o: NoticeDto) => o.audience !== 'all') @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @IsString({ each: true })
   targets?: string[];
+
+  @ApiPropertyOptional({ description: 'The notice is deleted automatically after this time (ISO 8601). Leave out to keep it.' })
+  @IsOptional() @IsISO8601()
+  expiresAt?: string;
 }
 
 export const ROLE_VALUES: Role[] = ROLES;
