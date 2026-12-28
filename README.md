@@ -137,6 +137,18 @@ cd frontend && npm test
 
 ## Changelog
 
+### 28 December 2026 (solved cases in lost and found)
+
+- Lost and found now has a "Solved cases" view: items that were returned or found, with the date they were solved and a note on how. The person who posted an item marks it solved with a small inline form (a note is optional) instead of a pop-up. The admin and committee can mark anyone's item solved too (for example when a guard hands a found item back). Solved cases are listed newest-solved first.
+
+### 28 December 2026 (several flats in My flat)
+
+- A person who has more than one flat now sees them as cards on My flat (flat, their relation, and counts of people, vehicles and parking). Clicking a card opens that flat's details, with an "All my flats" button to go back; the choice is kept in the address, so the browser's Back button works. With a single flat the card is shown too.
+
+### 28 December 2026 (tentative out time for visitors)
+
+- A visitor can now have a tentative out time. Residents set it when announcing a visitor, and the guard can set it for someone at the gate (both optional). The guard desk shows "Due out" for visitors inside and for those expected today, and marks it "Overdue" in red once the time has passed; the full visitor log shows it too. New column added by migration `021_visitor_expected_out.sql`.
+
 ### 26 December 2026 (emergency contact cards)
 
 - The emergency contacts page is now cards instead of lists: ambulance, fire and police as large coloured cards at the top, the rest in one flowing grid with each card's kind shown, a Call button that dials, and a Copy button (it falls back to an older copy method and says if it could not copy). Editing happens in the card. On a phone the cards stack in one column with larger buttons.

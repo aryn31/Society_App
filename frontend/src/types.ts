@@ -331,7 +331,7 @@ export const VISITOR_KINDS = { guest: 'Guest', delivery: 'Delivery', cab: 'Cab',
 export interface Visitor {
   id: string; flat_id: string; flat_number: string; tower_name: string; name: string; phone: string | null;
   kind: keyof typeof VISITOR_KINDS; vehicle_number: string | null; purpose: string | null; status: VisitorStatus;
-  expected_on: string | null; entered_at: string | null; left_at: string | null; created_at: string; code?: string | null;
+  expected_on: string | null; expected_out_at: string | null; entered_at: string | null; left_at: string | null; created_at: string; code?: string | null;
   slot_id?: string | null; slot_number?: string | null;
 }
 
@@ -367,7 +367,7 @@ export interface SupportThread extends SupportTicket {
 
 export interface LostFoundItem {
   id: string; kind: 'lost' | 'found'; title: string; description: string | null; place: string | null; happened_on: string;
-  contact_phone: string | null; status: 'open' | 'resolved'; resolved_note: string | null; created_at: string;
+  contact_phone: string | null; status: 'open' | 'resolved'; resolved_note: string | null; resolved_at: string | null; created_at: string;
   reported_by_name: string; is_mine: boolean;
 }
 

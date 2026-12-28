@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 import { PageQuery } from '../common/page.dto.js';
 import { Trim } from '../common/transforms.js';
 import type { VisitorKind, VisitorStatus } from '../database/index.js';
@@ -25,6 +25,9 @@ class VisitorBase {
 
   @ApiPropertyOptional() @IsOptional() @Trim() @IsString() @MaxLength(200)
   purpose?: string;
+
+  @ApiPropertyOptional({ description: 'Tentative time the visitor leaves (ISO 8601)' }) @IsOptional() @IsISO8601()
+  expectedOutAt?: string;
 }
 
 /** A resident announces a visitor in advance. */

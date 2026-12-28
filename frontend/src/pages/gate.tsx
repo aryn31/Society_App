@@ -52,7 +52,7 @@ function Gate() {
         ['Visitor', (v) => <span><strong>{v.name}</strong><small>{VISITOR_KINDS[v.kind]}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}{v.slot_number ? ` · slot ${v.slot_number}` : ''}</small></span>],
         ['Flat', (v) => <span>{v.tower_name} {v.flat_number}</span>],
         ['Status', (v) => <span><Badge value={v.status} />{v.expected_on && v.status === 'expected' && <small>{formatDate(v.expected_on)}</small>}</span>],
-        ['In / out', (v) => <span>{v.entered_at ? formatDateTime(v.entered_at) : '—'}<small>{v.left_at ? formatDateTime(v.left_at) : ''}</small></span>],
+        ['In / out', (v) => <span>{v.entered_at ? formatDateTime(v.entered_at) : '—'}<small>{v.left_at ? formatDateTime(v.left_at) : v.expected_out_at ? `Due out ${formatDateTime(v.expected_out_at)}` : ''}</small></span>],
         ...(worksGate ? [['', (v: Visitor) => (
           <span>
             {v.status === 'approved' && <button onClick={() => void act(`${v.id}/enter`)}>Let in</button>}
@@ -97,7 +97,7 @@ function MyVisitors() {
         <div className="card narrow">
           <Form button="Create code" submit={async (d) => {
             await api(`${base}/my-visitors`, 'POST', {
-              flatId: d.flatId, name: d.name, kind: d.kind, expectedOn: d.expectedOn,
+              flatId: d.flatId, name: d.name, kind: d.kind, expectedOn: d.expectedOn, expectedOutAt: d.outTime ? new Date(`${d.expectedOn}T${d.outTime}`).toISOString() : undefined,
               phone: d.phone || undefined, vehicleNumber: d.vehicleNumber || undefined, purpose: d.purpose || undefined,
             });
             setAdding(false); list.reload();
@@ -106,6 +106,7 @@ function MyVisitors() {
             <Field label="Name"><input name="name" required maxLength={120} /></Field>
             <Field label="Kind"><Select name="kind">{Kinds()}</Select></Field>
             <Field label="Date"><input name="expectedOn" type="date" required min={today()} defaultValue={today()} /></Field>
+            <Field label="Tentative out time (optional)"><input name="outTime" type="time" /></Field>
             <Field label="Phone (optional)"><input name="phone" maxLength={30} /></Field>
             <Field label="Vehicle number (optional)"><input name="vehicleNumber" maxLength={20} /></Field>
           </Form>
@@ -182,6 +183,7 @@ export function WalkInForm({ onDone }: { onDone: () => void }) {
         await api(`${base}/visitors`, 'POST', {
           flatId: d.flatId, name: d.name, kind: d.kind, phone: d.phone || undefined,
           vehicleNumber: d.vehicleNumber || undefined, purpose: d.purpose || undefined,
+          expectedOutAt: d.outTime ? new Date(`${today()}T${d.outTime}`).toISOString() : undefined,
         });
         onDone();
       }}>
@@ -190,6 +192,7 @@ export function WalkInForm({ onDone }: { onDone: () => void }) {
         <Field label="Kind"><Select name="kind">{Kinds()}</Select></Field>
         <Field label="Phone (optional)"><input name="phone" maxLength={30} /></Field>
         <Field label="Vehicle number (optional)"><input name="vehicleNumber" maxLength={20} /></Field>
+        <Field label="Tentative out time (optional)"><input name="outTime" type="time" /></Field>
         <Field label="Purpose (optional)"><input name="purpose" maxLength={200} /></Field>
       </Form>
     </div>

@@ -593,6 +593,8 @@ button.big { min-height: 3rem; padding: .7rem 1.4rem; font-size: 1.02rem; border
 .visitor-who strong { font-size: 1.05rem; }
 .visitor-who .avatar { width: 42px; height: 42px; font-size: .9rem; }
 .visitor-state { text-align: right; }
+.visitor-state .overdue { color: var(--danger, #b3261e); font-weight: 600; }
+.visitor-state small { display: block; }
 .visitors li.unanswered { background: #fff3f1; margin: 0 -1.4rem; padding: .85rem 1.4rem; border-radius: 12px; border-top-color: transparent; }
 .pulse-badge { display: inline-block; padding: .25rem .75rem; border-radius: 99px; background: #c4493f; color: #fff; font-size: .8rem; font-weight: 800; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(196 73 63 / .5); } 50% { box-shadow: 0 0 0 7px rgb(196 73 63 / 0); } }
@@ -913,3 +915,9 @@ h1, .greeting h1, .hero h1, .caption p, .land-hero h1 { font-family: var(--displ
 .card-grid.contact-grid { grid-template-columns: repeat(auto-fill, minmax(13rem, 15rem)); }
 .card-grid.contact-grid.urgent { grid-template-columns: repeat(auto-fit, minmax(14rem, 16.5rem)); }
 @media (max-width: 860px) { .card-grid.contact-grid, .card-grid.contact-grid.urgent { grid-template-columns: 1fr; } }
+
+.flat-card { display: grid; gap: .4rem; justify-items: start; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.flat-card:hover, .flat-card:focus-visible { border-color: var(--accent, currentColor); }
+.flat-card strong { font-size: 1.15rem; }
+
+.tag.solved { background: #e3f4e8; color: #17613a; }

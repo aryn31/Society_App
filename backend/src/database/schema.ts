@@ -521,6 +521,7 @@ export interface Database {
     code: ColumnType<string | null, string | null | undefined, string | null>;
     status: ColumnType<VisitorStatus, VisitorStatus, VisitorStatus>;
     expected_on: string | null;
+    expected_out_at: Date | null;
     created_by: string;
     decided_by: ColumnType<string | null, never, string>;
     entered_at: ColumnType<Date | null, never, Date>;

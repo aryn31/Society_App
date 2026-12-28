@@ -125,7 +125,7 @@ function GuardDesk() {
             {d?.inside.map((v) => (
               <li key={v.id}>
                 {who(v)}
-                <span className="visitor-state"><small>In at {time(v.entered_at)}</small></span>
+                <span className="visitor-state"><small>In at {time(v.entered_at)}</small>{v.expected_out_at && <small className={new Date(v.expected_out_at) < new Date() ? 'overdue' : undefined}>{new Date(v.expected_out_at) < new Date() ? 'Overdue, was due out ' : 'Due out '}{time(v.expected_out_at)}</small>}</span>
                 <span className="actions">
                   {!!parking.data?.visitorSlots.length && (
                     <Select aria-label={`Parking for ${v.name}`} value={v.slot_id ?? ''} onChange={(e) => void act(() => api(`${base}/visitors/${v.id}/slot`, 'POST', e.target.value ? { slotId: e.target.value } : {}))}>
@@ -144,7 +144,7 @@ function GuardDesk() {
           <h2><CalendarCheck size={18} aria-hidden="true" />Expected today</h2>
           {d?.expected_today.length === 0 && <p className="muted">No announced visitors today.</p>}
           <ul className="visitors">
-            {d?.expected_today.map((v) => <li key={v.id}>{who(v)}<small>Check in with their code</small></li>)}
+            {d?.expected_today.map((v) => <li key={v.id}>{who(v)}<small>Check in with their code{v.expected_out_at ? ` · due out ${time(v.expected_out_at)}` : ''}</small></li>)}
           </ul>
         </section>
       </div>

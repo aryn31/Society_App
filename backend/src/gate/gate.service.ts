@@ -7,7 +7,7 @@ import { DatabaseService, type Tx, type VisitorStatus } from '../database/index.
 import { NotificationsService } from '../notifications/index.js';
 import type { ExpectedVisitorDto, VisitorQuery, WalkInDto } from './gate.dto.js';
 
-const COLUMNS = ['v.id', 'v.flat_id', 'v.name', 'v.phone', 'v.kind', 'v.vehicle_number', 'v.purpose', 'v.status', 'v.expected_on', 'v.entered_at', 'v.left_at', 'v.created_at', 'v.slot_id', 'f.number as flat_number', 't.name as tower_name'] as const;
+const COLUMNS = ['v.id', 'v.flat_id', 'v.name', 'v.phone', 'v.kind', 'v.vehicle_number', 'v.purpose', 'v.status', 'v.expected_on', 'v.expected_out_at', 'v.entered_at', 'v.left_at', 'v.created_at', 'v.slot_id', 'f.number as flat_number', 't.name as tower_name'] as const;
 
 /** A visitor nobody has answered after this long is flagged to the guard. */
 const UNANSWERED_AFTER_MINUTES = 2;
@@ -166,7 +166,7 @@ export class GateService {
     return tx.insertInto('visitor').values({
       society_id: societyId, flat_id: input.flatId, name: input.name, phone: input.phone || null, kind: input.kind,
       vehicle_number: input.vehicleNumber?.toUpperCase() || null, purpose: input.purpose || null,
-      status, expected_on: expectedOn, code, created_by: userId,
+      status, expected_on: expectedOn, expected_out_at: input.expectedOutAt ? new Date(input.expectedOutAt) : null, code, created_by: userId,
     }).returning(['id', 'status']).executeTakeFirstOrThrow();
   }
 

@@ -1,6 +1,6 @@
 import { Building2, DoorClosed, DoorOpen, Download, Home, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api';
 import {
   LIVING_NAMES, RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
@@ -377,60 +377,89 @@ export function MyFlatPage() {
   );
 }
 
+type MyFlat = FlatDetail & { relation: Occupancy['relation'] };
+
 function MyFlats() {
   const { base } = useSociety();
-  const flats = useLoad<(FlatDetail & { relation: Occupancy['relation'] })[]>(`${base}/my-flats`);
+  const flats = useLoad<MyFlat[]>(`${base}/my-flats`);
+  const [params, setParams] = useSearchParams();
+  const list = flats.data ?? [];
+  // The person picks a card, even with a single flat; the choice lives in the address so Back works.
+  const chosen = list.find((f) => f.id === params.get('flat'));
+  const open = (id: string | null) => setParams(id ? { flat: id } : {});
   return (
     <>
-      <header><h1>My flat</h1></header>
+      <header>
+        <h1>{list.length > 1 ? 'My flats' : 'My flat'}</h1>
+        {chosen && <button onClick={() => open(null)}>{list.length > 1 ? 'All my flats' : 'Back'}</button>}
+      </header>
       <ErrorNote error={flats.error} />
       {!flats.data && !flats.error && <p className="muted">Loading…</p>}
       {flats.data?.length === 0 && <div className="card narrow"><p>No flat is linked to your email address.</p></div>}
-      {flats.data?.map((f) => {
-        const holder = f.relation !== 'family';
-        const columns = [...personColumns];
-        if (holder) {
-          columns.push(['', (o) => o.relation === 'family' && (
-            <ConfirmButton
-              label="Remove"
-              confirm="Confirm removal"
-              run={async () => {
-                await api(`${base}/my-flats/${f.id}/family/${o.id}`, 'DELETE');
-                flats.reload();
-              }}
-            />
-          )]);
-        }
-        return (
-          <section key={f.id}>
-            <h2>Flat {f.tower}-{f.number} <span className="chip">{RELATION_NAMES[f.relation]}</span></h2>
-            <Table list={fixedList(f.occupancies)} empty="" columns={columns} />
-            {holder && (
-              <>
-                <h2>Add a family member</h2>
-                <div className="card narrow">
-                  <Form
-                    button="Add family member"
-                    submit={async (d, form) => {
-                      await api(`${base}/my-flats/${f.id}/family`, 'POST', { name: d.name, phone: d.phone || undefined });
-                      form.reset();
-                      flats.reload();
-                    }}
-                  >
-                    <Field label="Name"><input name="name" required maxLength={120} /></Field>
-                    <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
-                  </Form>
-                </div>
-              </>
-            )}
-            {holder && <FlatBilling flatId={f.id} />}
-            <h2>Vehicles</h2>
-            <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={flats.reload} />
-            <h2>Parking</h2>
-            <ParkingSlots flat={f} canEdit={false} url="" reload={flats.reload} assignUrl={`${base}/my-parking`} />
-          </section>
-        );
-      })}
+      {list.length > 0 && !chosen && (
+        <>
+          <p className="muted">{list.length > 1 ? `You have ${list.length} flats. Choose one to see its details.` : 'Choose your flat to see its details.'}</p>
+          <div className="card-grid">
+            {list.map((f) => (
+              <button key={f.id} type="button" className="card flat-card" onClick={() => open(f.id)} aria-label={`Open flat ${f.tower}-${f.number}`}>
+                <Home size={20} aria-hidden="true" />
+                <strong>Flat {f.tower}-{f.number}</strong>
+                <span className="chip">{RELATION_NAMES[f.relation]}</span>
+                <small>
+                  {f.occupancies.length} {f.occupancies.length === 1 ? 'person' : 'people'} · {f.vehicles.length} {f.vehicles.length === 1 ? 'vehicle' : 'vehicles'} · {f.parking_slots.length} parking
+                </small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {chosen && <MyFlatDetail f={chosen} base={base} reload={flats.reload} />}
     </>
+  );
+}
+
+function MyFlatDetail({ f, base, reload }: { f: MyFlat; base: string; reload: () => void }) {
+  const holder = f.relation !== 'family';
+  const columns = [...personColumns];
+  if (holder) {
+    columns.push(['', (o) => o.relation === 'family' && (
+      <ConfirmButton
+        label="Remove"
+        confirm="Confirm removal"
+        run={async () => {
+          await api(`${base}/my-flats/${f.id}/family/${o.id}`, 'DELETE');
+          reload();
+        }}
+      />
+    )]);
+  }
+  return (
+    <section>
+      <h2>Flat {f.tower}-{f.number} <span className="chip">{RELATION_NAMES[f.relation]}</span></h2>
+      <Table list={fixedList(f.occupancies)} empty="" columns={columns} />
+      {holder && (
+        <>
+          <h2>Add a family member</h2>
+          <div className="card narrow">
+            <Form
+              button="Add family member"
+              submit={async (d, form) => {
+                await api(`${base}/my-flats/${f.id}/family`, 'POST', { name: d.name, phone: d.phone || undefined });
+                form.reset();
+                reload();
+              }}
+            >
+              <Field label="Name"><input name="name" required maxLength={120} /></Field>
+              <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
+            </Form>
+          </div>
+        </>
+      )}
+      {holder && <FlatBilling flatId={f.id} />}
+      <h2>Vehicles</h2>
+      <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={reload} />
+      <h2>Parking</h2>
+      <ParkingSlots flat={f} canEdit={false} url="" reload={reload} assignUrl={`${base}/my-parking`} />
+    </section>
   );
 }

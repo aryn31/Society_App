@@ -71,6 +71,7 @@ function LostFound() {
   const [status, setStatus] = useState('open');
   const list = usePaged<LostFoundItem>(`${base}/lost-found?${new URLSearchParams({ status, ...(kind && { kind }) })}`);
   const [adding, setAdding] = useState(false);
+  const [solving, setSolving] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); setError(null); list.reload(); } catch (e) { setError(e); } };
   return (
@@ -106,7 +107,7 @@ function LostFound() {
         </Select>
         <Select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); list.setOffset(0); }}>
           <option value="open">Still open</option>
-          <option value="resolved">Returned or found</option>
+          <option value="resolved">Solved cases</option>
         </Select>
       </div>
       {list.rows && list.rows.length === 0 && <div className="card"><Empty icon={PackageSearch} emoji="🔎" title="Nothing lost or found" hint="Good news. If something goes missing, or you find something, report it here." /></div>}
@@ -117,18 +118,15 @@ function LostFound() {
             <div className={`card tile${i.status === 'resolved' ? ' dim' : ''}`} key={i.id}>
               <div className={`thumb ${i.kind}`} aria-hidden="true"><Glyph size={30} /></div>
               <div className="tile-body">
-                <p className="tile-top"><span className={`tag ${i.kind}`}>{i.kind === 'lost' ? 'Lost' : 'Found'}</span>{i.status === 'resolved' && <Badge value="resolved" />}</p>
+                <p className="tile-top"><span className={`tag ${i.kind}`}>{i.kind === 'lost' ? 'Lost' : 'Found'}</span>{i.status === 'resolved' && <span className="tag solved">Solved{i.resolved_at ? ` · ${formatDate(i.resolved_at)}` : ''}</span>}</p>
                 <h2>{i.title}</h2>
                 {i.description && <p className="muted clamp">{i.description}</p>}
                 <p className="muted">{i.place ? `${i.place} · ` : ''}{formatDate(i.happened_on)}</p>
-                {i.resolved_note && <p>{i.resolved_note}</p>}
+                {i.resolved_note && <p><strong>How it was solved:</strong> {i.resolved_note}</p>}
                 <p className="tile-who"><span className="avatar" style={avatarColors(i.reported_by_name)} aria-hidden="true">{initials(i.reported_by_name)}</span><span>{i.reported_by_name}{i.contact_phone && <small>{i.contact_phone}</small>}</span></p>
                 <p className="actions">
-                  {i.is_mine && i.status === 'open' && (
-                    <button onClick={() => {
-                      const note = window.prompt(i.kind === 'lost' ? 'Got it back? Add a note (optional)' : 'Returned to its owner? Add a note (optional)', '');
-                      if (note !== null) void act(() => api(`${base}/lost-found/${i.id}/resolve`, 'POST', note.trim() ? { note: note.trim() } : {}));
-                    }}>{i.kind === 'lost' ? 'I found it' : 'Returned'}</button>
+                  {(i.is_mine || moderates) && i.status === 'open' && solving !== i.id && (
+                    <button className="primary" onClick={() => setSolving(i.id)}>Mark as solved</button>
                   )}
                   {moderates && i.status === 'open' && !i.is_mine && (
                     <button onClick={() => {
@@ -137,6 +135,16 @@ function LostFound() {
                     }}>Remove</button>
                   )}
                 </p>
+                {solving === i.id && (
+                  <Form button="Mark as solved" submit={async (f) => {
+                    const note = (f.note ?? '').trim();
+                    await api(`${base}/lost-found/${i.id}/resolve`, 'POST', note ? { note } : {});
+                    setSolving(null); list.reload();
+                  }}>
+                    <Field label={i.kind === 'lost' ? 'How did you get it back? (optional)' : 'Who was it returned to? (optional)'}><input name="note" maxLength={500} /></Field>
+                    <button type="button" onClick={() => setSolving(null)}>Cancel</button>
+                  </Form>
+                )}
               </div>
             </div>
           );

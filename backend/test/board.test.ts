@@ -68,7 +68,7 @@ describe('lost and found', () => {
     expect(all.find((i: { id: string }) => i.id === id)).toMatchObject({ is_mine: false });
   });
 
-  it('is closed by the reporter only, and removed by the committee with a reason', async () => {
+  it('is closed by the reporter or the committee, and removed by the committee with a reason', async () => {
     await as(other.accessToken).post(`/lost-found/${id}/resolve`, {}).expect(403);
     await as(res.accessToken).post(`/lost-found/${id}/resolve`, { note: 'Got it back from the guard' }).expect(204);
     await as(res.accessToken).post(`/lost-found/${id}/resolve`, {}).expect(409);
@@ -80,5 +80,9 @@ describe('lost and found', () => {
     await as(res.accessToken).post(`/lost-found/${wallet}/remove`, { reason: 'x' }).expect(403);
     await as(committee.accessToken).post(`/lost-found/${wallet}/remove`, { reason: 'Duplicate' }).expect(204);
     expect((await as(guard.accessToken).get('/lost-found').expect(200)).body).toHaveLength(1);
+    const keys = (await as(guard.accessToken).get('/lost-found').expect(200)).body[0].id;
+    await as(res.accessToken).post(`/lost-found/${keys}/resolve`, {}).expect(403);
+    await as(committee.accessToken).post(`/lost-found/${keys}/resolve`, { note: 'Handed back at the gate' }).expect(204);
+    expect((await as(guard.accessToken).get('/lost-found').expect(200)).body).toHaveLength(0);
   });
 });

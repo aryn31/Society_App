@@ -38,7 +38,10 @@ export class BoardController {
   lostFoundReport(@Param('societyId') societyId: string, @Body() body: LostFoundDto, @CurrentUser() user: Principal) { return this.lostFound.report(societyId, body, user); }
 
   @Post('lost-found/:itemId/resolve') @HttpCode(204) @RequirePermission('society.read')
-  async lostFoundResolve(@Param('societyId') societyId: string, @Id('itemId') id: string, @Body() body: ResolveDto, @CurrentUser() user: Principal) { await this.lostFound.resolve(societyId, id, body.note, user); }
+  async lostFoundResolve(@Param('societyId') societyId: string, @Id('itemId') id: string, @Body() body: ResolveDto, @CurrentUser() user: Principal) {
+    const moderator = can(await this.memberships.rolesOf(societyId, user.userId), 'lostfound.moderate');
+    await this.lostFound.resolve(societyId, id, body.note, user, moderator);
+  }
 
   @Post('lost-found/:itemId/remove') @HttpCode(204) @RequirePermission('lostfound.moderate')
   async lostFoundRemove(@Param('societyId') societyId: string, @Id('itemId') id: string, @Body() body: RemoveReasonDto, @CurrentUser() user: Principal) { await this.lostFound.remove(societyId, id, body.reason, user.userId); }

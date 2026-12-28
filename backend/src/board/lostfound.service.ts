@@ -17,10 +17,10 @@ export class LostFoundService {
   list(societyId: string, query: LostFoundQuery, user: Principal) {
     return this.db.run({ societyId }, (tx) => {
       let q = tx.selectFrom('lost_found_item as i').innerJoin('app_user as u', 'u.id', 'i.reported_by')
-        .select(['i.id', 'i.kind', 'i.title', 'i.description', 'i.place', 'i.happened_on', 'i.contact_phone', 'i.status', 'i.resolved_note', 'i.created_at', 'u.name as reported_by_name'])
+        .select(['i.id', 'i.kind', 'i.title', 'i.description', 'i.place', 'i.happened_on', 'i.contact_phone', 'i.status', 'i.resolved_note', 'i.resolved_at', 'i.created_at', 'u.name as reported_by_name'])
         .select(sql<boolean>`(i.reported_by = ${user.userId})`.as('is_mine'))
         .where('i.status', '<>', 'removed')
-        .orderBy('i.created_at', 'desc').orderBy('i.id');
+        .orderBy(sql`coalesce(i.resolved_at, i.created_at)`, 'desc').orderBy('i.id');
       q = q.where('i.status', '=', query.status ?? 'open');
       if (query.kind) q = q.where('i.kind', '=', query.kind);
       return q.limit(query.limit).offset(query.offset).execute();
@@ -46,11 +46,11 @@ export class LostFoundService {
     });
   }
 
-  /** The reporter marks it returned or found. */
-  resolve(societyId: string, id: string, note: string | undefined, user: Principal) {
+  /** The reporter, or a moderator (admin or committee), marks it returned or found. */
+  resolve(societyId: string, id: string, note: string | undefined, user: Principal, moderator = false) {
     return this.db.run({ societyId }, async (tx) => {
       const i = await this.item(tx, id);
-      if (i.reported_by !== user.userId) throw new ForbiddenException('Only the person who reported this can close it');
+      if (i.reported_by !== user.userId && !moderator) throw new ForbiddenException('Only the person who reported this, or a moderator, can close it');
       if (i.status !== 'open') throw new ConflictException('This is already closed');
       await tx.updateTable('lost_found_item').set({ status: 'resolved', resolved_note: note || null, resolved_at: new Date() }).where('id', '=', id).execute();
     });
