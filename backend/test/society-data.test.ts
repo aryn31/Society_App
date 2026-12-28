@@ -137,6 +137,13 @@ describe('residents', () => {
     await post(`/my-flats/${notMine}/vehicles`, { number: 'MH01ZZ0001', kind: 'car' }, accessToken).expect(403);
     await post(`/my-flats/${notMine}/family`, { name: 'Intruder' }, accessToken).expect(403);
 
+    const helper = await post(`/my-flats/${flatId}/helpers`, { name: 'Lata', jobTitle: 'Maid', phone: '98765 43210', workDays: 'Mon-Sat', workStart: '08:00', workEnd: '10:00' }, accessToken).expect(201);
+    await post(`/my-flats/${flatId}/helpers`, { name: 'Half', jobTitle: 'Cook', workStart: '08:00' }, accessToken).expect(400);
+    await post(`/my-flats/${notMine}/helpers`, { name: 'Intruder', jobTitle: 'Maid' }, accessToken).expect(403);
+    expect((await get('/my-flats', accessToken).expect(200)).body[0].helpers).toMatchObject([{ name: 'Lata', job_title: 'Maid' }]);
+    await h.http.delete(`${base}/my-flats/${flatId}/helpers/${helper.body.id}`).set(bearer(accessToken)).expect(204);
+    await h.http.delete(`${base}/my-flats/${flatId}/helpers/${helper.body.id}`).set(bearer(accessToken)).expect(404);
+
     await post(`/residents/${tenant.body.id}/move-out`, { date: '2999-01-01' }).expect(400);
     await post(`/residents/${tenant.body.id}/move-out`).expect(204);
     await get('', accessToken).expect(403);

@@ -1,8 +1,8 @@
-import { CalendarCheck, DoorOpen, Hourglass, Phone, UserCheck } from 'lucide-react';
+import { CalendarCheck, DoorOpen, Hourglass, Phone, UserCheck, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
-import { VISITOR_KINDS, type DeskVisitor, type GuardDesk, type ParkingOverview } from '../types';
+import { VISITOR_KINDS, type DeskVisitor, type GateHelper, type GuardDesk, type ParkingOverview } from '../types';
 import { avatarColors, ErrorNote, initials, Select, useLoad } from '../ui';
 import { CodeCheckIn, VehicleCheck, WalkInForm } from './gate';
 import { SocietyLayout, useSociety } from './society';
@@ -20,6 +20,8 @@ function GuardDesk() {
   const { base, path } = useSociety();
   const desk = useLoad<GuardDesk>(`${base}/gate/desk`);
   const parking = useLoad<ParkingOverview>(`${base}/parking`);
+  const helpers = useLoad<GateHelper[]>(`${base}/gate/helpers`);
+  const [helperSearch, setHelperSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
@@ -42,6 +44,8 @@ function GuardDesk() {
     ['Waiting', d?.waiting.length, 'waiting', '⏳'], ['Allowed', d?.approved.length, 'allowed', '✅'],
     ['Inside', d?.inside.length, 'inside', '🏠'], ['Expected today', d?.expected_today.length, 'expected', '📅'],
   ];
+  const needle = helperSearch.trim().toLowerCase();
+  const shownHelpers = (helpers.data ?? []).filter((h) => !needle || [h.name, h.job_title, h.phone ?? '', `${h.tower_name} ${h.flat_number}`, h.flat_number].some((x) => x.toLowerCase().includes(needle)));
   const who = (v: DeskVisitor) => (
     <span className="visitor-who">
       <span className="avatar" style={avatarColors(v.name)} aria-hidden="true">{initials(v.name)}</span>
@@ -148,6 +152,28 @@ function GuardDesk() {
           </ul>
         </section>
       </div>
+
+      <section className="card desk-card" aria-label="Household staff">
+        <h2><Users size={18} aria-hidden="true" />Household staff</h2>
+        <p className="muted">Maids, cooks, drivers and others that flats have registered. Check who they work for before letting them in.</p>
+        <input aria-label="Search household staff" placeholder="Name, work, phone or flat" value={helperSearch} onChange={(e) => setHelperSearch(e.target.value)} />
+        {helpers.data?.length === 0 && <p className="muted">No one has registered household staff yet.</p>}
+        {!!helpers.data?.length && !shownHelpers.length && <p className="muted">No match.</p>}
+        <ul className="visitors">
+          {shownHelpers.map((h) => (
+            <li key={h.id}>
+              <span className="visitor-who">
+                <span className="avatar" style={avatarColors(h.name)} aria-hidden="true">{initials(h.name)}</span>
+                <span><strong>{h.name}</strong><small>{h.job_title} · works at {h.tower_name} {h.flat_number}</small></span>
+              </span>
+              <span className="visitor-state">
+                {(h.work_days || h.work_start) && <small>{[h.work_days, h.work_start && h.work_end ? `${h.work_start.slice(0, 5)} to ${h.work_end.slice(0, 5)}` : ''].filter(Boolean).join(' · ')}</small>}
+                {h.phone && <a className="call-button" href={dial(h.phone)}><Phone size={16} aria-hidden="true" />Call</a>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="muted desk-links">
         Also: <Link to={`${path}/emergency-contacts`}>Emergency contacts</Link> · <Link to={`${path}/blacklist`}>Blacklist</Link> · <Link to={`${path}/directory`}>Directory</Link> · <Link to={`${path}/lost-found`}>Lost and found</Link> · <Link to={`${path}/gate`}>Full visitor log</Link>

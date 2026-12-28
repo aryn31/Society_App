@@ -70,6 +70,9 @@ describe('walk-ins', () => {
   it('gives the guard a flat list', async () => {
     expect((await as(guard.accessToken).get('/gate/flats').expect(200)).body).toHaveLength(2);
     await as(resident.accessToken).get('/gate/flats').expect(403);
+    await as(resident.accessToken).post(`/my-flats/${flatId}/helpers`, { name: 'Lata', jobTitle: 'Maid' }).expect(201);
+    expect((await as(guard.accessToken).get('/gate/helpers').expect(200)).body).toMatchObject([{ name: 'Lata', job_title: 'Maid', flat_number: '101' }]);
+    await as(resident.accessToken).get('/gate/helpers').expect(403);
   });
 
   it('waits for the flat, and only that flat decides', async () => {

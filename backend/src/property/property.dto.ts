@@ -53,6 +53,27 @@ export class LookupQuery extends PageQuery {
   search?: string;
 }
 
+export class HelperDto {
+  @ApiProperty() @Trim() @IsString() @Length(1, 120)
+  name: string;
+
+  @ApiProperty({ description: 'What they do: maid, cook, driver, nanny…' }) @Trim() @IsString() @Length(1, 60)
+  jobTitle: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @Trim() @Matches(PHONE, { message: 'phone must be a phone number' })
+  phone?: string;
+
+  @ApiPropertyOptional({ description: 'For example "Mon-Sat"' }) @IsOptional() @Trim() @IsString() @MaxLength(60)
+  workDays?: string;
+
+  @ApiPropertyOptional({ description: 'HH:MM' }) @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'must be HH:MM' })
+  workStart?: string;
+
+  @ApiPropertyOptional({ description: 'HH:MM' }) @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'must be HH:MM' })
+  workEnd?: string;
+}
+
 export class FamilyMemberDto {
   @ApiProperty() @Trim() @IsString() @Length(1, 120)
   name: string;

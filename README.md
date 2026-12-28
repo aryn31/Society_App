@@ -137,6 +137,14 @@ cd frontend && npm test
 
 ## Changelog
 
+### 28 December 2026 (My flat in tabs)
+
+- A flat's page in My flat is now split into tabs instead of one long page: People (with adding family), Bills (owner or tenant only), Staff, and Vehicles and parking. Each tab shows a count, and the chosen tab is kept in the address so reloading or going Back keeps your place.
+
+### 28 December 2026 (staff who work in a flat)
+
+- An owner or tenant can now add the staff who work in their flat (maid, cook, driver, nanny and so on) from My flat: name, kind of work, optional phone, days and hours, and remove them later. Only the owner or tenant of that flat can add or remove, family members can see the list, and other flats cannot. These are household staff, separate from the society's own staff. New table by migration `022_flat_helper.sql`; adds and removals go to the audit log. The guard desk shows every flat's household staff in a searchable list (name, work, phone or flat) with a Call button, so the guard can check who they work for at the gate. The admin does not see this list yet.
+
 ### 28 December 2026 (solved cases in lost and found)
 
 - Lost and found now has a "Solved cases" view: items that were returned or found, with the date they were solved and a note on how. The person who posted an item marks it solved with a small inline form (a note is optional) instead of a pop-up. The admin and committee can mark anyone's item solved too (for example when a guard hands a found item back). Solved cases are listed newest-solved first.

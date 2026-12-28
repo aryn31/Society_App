@@ -60,6 +60,15 @@ export class GateService {
     });
   }
 
+  /** Household staff (maids, cooks, drivers) registered by each flat, so the guard can recognise them at the gate. */
+  helpers(societyId: string) {
+    return this.db.run({ societyId }, (tx) =>
+      tx.selectFrom('flat_helper as h').innerJoin('flat as f', 'f.id', 'h.flat_id').innerJoin('tower as t', 't.id', 'f.tower_id')
+        .select(['h.id', 'h.name', 'h.phone', 'h.job_title', 'h.work_days', 'h.work_start', 'h.work_end', 'f.number as flat_number', 't.name as tower_name'])
+        .orderBy('h.name').orderBy('h.id').limit(1000).execute(),
+    );
+  }
+
   /** Flats to choose from at the gate; guards have no access to the property pages. */
   flats(societyId: string) {
     return this.db.run({ societyId }, (tx) =>

@@ -7,7 +7,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { RequirePermission, SocietyGuard } from '../access/index.js';
 import { CurrentUser, type Principal } from '../auth/index.js';
 import { ImportService } from './import.service.js';
-import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, LookupQuery, MoveOutDto, ParkingSlotDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
+import { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, HelperDto, LookupQuery, MoveOutDto, ParkingSlotDto, ResidentDto, TowerDto, VehicleDto } from './property.dto.js';
 import { PropertyService } from './property.service.js';
 
 const Id = (name: string) => Param(name, ParseUUIDPipe);
@@ -136,6 +136,16 @@ export class PropertyController {
   @Delete('my-flats/:flatId/family/:occupancyId') @HttpCode(204) @RequirePermission('society.read')
   async removeFamily(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Id('occupancyId') id: string, @CurrentUser() user: Principal) {
     await this.property.removeFamily(societyId, flatId, id, user);
+  }
+
+  @Post('my-flats/:flatId/helpers') @RequirePermission('society.read')
+  addHelper(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Body() body: HelperDto, @CurrentUser() user: Principal) {
+    return this.property.addHelper(societyId, flatId, body, user);
+  }
+
+  @Delete('my-flats/:flatId/helpers/:helperId') @HttpCode(204) @RequirePermission('society.read')
+  async removeHelper(@Param('societyId') societyId: string, @Id('flatId') flatId: string, @Id('helperId') helperId: string, @CurrentUser() user: Principal) {
+    await this.property.removeHelper(societyId, flatId, helperId, user);
   }
 
   @Post('my-flats/:flatId/vehicles') @RequirePermission('society.read')

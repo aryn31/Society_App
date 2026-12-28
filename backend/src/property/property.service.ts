@@ -4,7 +4,7 @@ import { InvitationsService, MembershipsService } from '../access/index.js';
 import { AuditService } from '../audit/index.js';
 import { UsersService, type Principal } from '../auth/index.js';
 import { DatabaseService, type Tx } from '../database/index.js';
-import type { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, ParkingSlotDto, ResidentDto, VehicleDto } from './property.dto.js';
+import type { CreateFlatDto, FamilyMemberDto, FlatDetailsDto, FlatQuery, HelperDto, ParkingSlotDto, ResidentDto, VehicleDto } from './property.dto.js';
 
 const flatValues = (input: FlatDetailsDto) => ({
   number: input.number,
@@ -409,6 +409,7 @@ export class PropertyService {
         return {
           ...flat,
           relation,
+          helpers: await this.helpersOf(tx, flat_id),
           // Contact details of other people stay private, apart from the family list.
           occupancies: flat.occupancies.filter((o) => !o.moved_out).map((o) =>
             o.email === user.email || o.relation === 'family' ? o : { ...o, email: null, phone: null },
@@ -448,6 +449,34 @@ export class PropertyService {
     return this.in(societyId, async (tx) => {
       await this.assertHolder(tx, user.email, flatId);
       await this.deleteVehicle(tx, societyId, flatId, vehicleId, user.userId);
+    });
+  }
+
+  private helpersOf(tx: Tx, flatId: string) {
+    return tx.selectFrom('flat_helper').select(['id', 'name', 'phone', 'job_title', 'work_days', 'work_start', 'work_end'])
+      .where('flat_id', '=', flatId).orderBy('created_at').execute();
+  }
+
+  addHelper(societyId: string, flatId: string, input: HelperDto, user: Principal) {
+    return this.in(societyId, async (tx) => {
+      await this.assertHolder(tx, user.email, flatId);
+      if (!!input.workStart !== !!input.workEnd) throw new BadRequestException('Give both the start and the end time, or neither');
+      const row = await tx.insertInto('flat_helper').values({
+        society_id: societyId, flat_id: flatId, name: input.name, job_title: input.jobTitle, phone: input.phone || null,
+        work_days: input.workDays || null, work_start: input.workStart || null, work_end: input.workEnd || null, added_by: user.userId,
+      }).returning(['id', 'name', 'job_title']).executeTakeFirstOrThrow();
+      await this.record(tx, societyId, user.userId, 'helper.added', row.id, { name: input.name, jobTitle: input.jobTitle });
+      return row;
+    });
+  }
+
+  removeHelper(societyId: string, flatId: string, helperId: string, user: Principal) {
+    return this.in(societyId, async (tx) => {
+      await this.assertHolder(tx, user.email, flatId);
+      const gone = await tx.deleteFrom('flat_helper').where('id', '=', helperId).where('flat_id', '=', flatId)
+        .returning(['id', 'name']).executeTakeFirst();
+      if (!gone) throw new NotFoundException('Helper not found');
+      await this.record(tx, societyId, user.userId, 'helper.removed', gone.id, { name: gone.name });
     });
   }
 }

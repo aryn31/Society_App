@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api';
 import {
-  LIVING_NAMES, RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatRow, type Occupancy, type PropertySummary, type Tower,
+  LIVING_NAMES, RELATION_NAMES, VEHICLE_NAMES, type FlatDetail, type FlatHelper, type FlatRow, type Occupancy, type PropertySummary, type Tower,
 } from '../types';
 import { Badge, ConfirmButton, ErrorNote, Field, Form, formatDate, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
 import { FlatBilling } from './billing';
@@ -377,7 +377,7 @@ export function MyFlatPage() {
   );
 }
 
-type MyFlat = FlatDetail & { relation: Occupancy['relation'] };
+type MyFlat = FlatDetail & { relation: Occupancy['relation']; helpers: FlatHelper[] };
 
 function MyFlats() {
   const { base } = useSociety();
@@ -433,33 +433,101 @@ function MyFlatDetail({ f, base, reload }: { f: MyFlat; base: string; reload: ()
       />
     )]);
   }
+  const [params, setParams] = useSearchParams();
+  const tabs = [
+    ['people', `People (${f.occupancies.length})`],
+    ...(holder ? [['bills', 'Bills']] : []),
+    ['staff', `Staff (${f.helpers.length})`],
+    ['vehicles', `Vehicles and parking (${f.vehicles.length})`],
+  ] as const;
+  const wanted = params.get('tab');
+  const tab = tabs.some(([id]) => id === wanted) ? wanted : 'people';
+  const pick = (id: string) => setParams({ flat: f.id, tab: id }, { replace: true });
   return (
     <section>
       <h2>Flat {f.tower}-{f.number} <span className="chip">{RELATION_NAMES[f.relation]}</span></h2>
-      <Table list={fixedList(f.occupancies)} empty="" columns={columns} />
-      {holder && (
+      <div className="tabs" role="tablist" aria-label="Flat details">
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : undefined} onClick={() => pick(id)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'people' && (
         <>
-          <h2>Add a family member</h2>
-          <div className="card narrow">
-            <Form
-              button="Add family member"
-              submit={async (d, form) => {
-                await api(`${base}/my-flats/${f.id}/family`, 'POST', { name: d.name, phone: d.phone || undefined });
-                form.reset();
-                reload();
-              }}
-            >
-              <Field label="Name"><input name="name" required maxLength={120} /></Field>
-              <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
-            </Form>
-          </div>
+          <Table list={fixedList(f.occupancies)} empty="" columns={columns} />
+          {holder && (
+            <>
+              <h2>Add a family member</h2>
+              <div className="card narrow">
+                <Form
+                  button="Add family member"
+                  submit={async (d, form) => {
+                    await api(`${base}/my-flats/${f.id}/family`, 'POST', { name: d.name, phone: d.phone || undefined });
+                    form.reset();
+                    reload();
+                  }}
+                >
+                  <Field label="Name"><input name="name" required maxLength={120} /></Field>
+                  <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
+                </Form>
+              </div>
+            </>
+          )}
         </>
       )}
-      {holder && <FlatBilling flatId={f.id} />}
-      <h2>Vehicles</h2>
-      <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={reload} />
-      <h2>Parking</h2>
-      <ParkingSlots flat={f} canEdit={false} url="" reload={reload} assignUrl={`${base}/my-parking`} />
+      {tab === 'bills' && <FlatBilling flatId={f.id} />}
+      {tab === 'staff' && <Helpers flat={f} base={base} canEdit={holder} reload={reload} />}
+      {tab === 'vehicles' && (
+        <>
+          <h2>Vehicles</h2>
+          <Vehicles flat={f} canEdit={holder} url={`${base}/my-flats/${f.id}/vehicles`} reload={reload} />
+          <h2>Parking</h2>
+          <ParkingSlots flat={f} canEdit={false} url="" reload={reload} assignUrl={`${base}/my-parking`} />
+        </>
+      )}
     </section>
+  );
+}
+
+function Helpers({ flat, base, canEdit, reload }: { flat: MyFlat; base: string; canEdit: boolean; reload: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const url = `${base}/my-flats/${flat.id}/helpers`;
+  return (
+    <>
+      <h2>Staff who work in this flat</h2>
+      {flat.helpers.length === 0 && <p className="muted">No one added yet.</p>}
+      <div className="card-grid contact-grid">
+        {flat.helpers.map((h) => (
+          <div className="card" key={h.id}>
+            <strong>{h.name}</strong>
+            <span className="chip">{h.job_title}</span>
+            {h.phone && <small><a href={`tel:${h.phone.replace(/[^+\d]/g, '')}`}>{h.phone}</a></small>}
+            {(h.work_days || h.work_start) && <small>{[h.work_days, h.work_start && h.work_end ? `${h.work_start.slice(0, 5)} to ${h.work_end.slice(0, 5)}` : ''].filter(Boolean).join(' · ')}</small>}
+            {canEdit && <ConfirmButton label="Remove" confirm="Confirm removal" run={async () => { await api(`${url}/${h.id}`, 'DELETE'); reload(); }} />}
+          </div>
+        ))}
+      </div>
+      {canEdit && (
+        <p className="actions"><button onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add staff'}</button></p>
+      )}
+      {canEdit && adding && (
+        <div className="card narrow">
+          <Form button="Add" submit={async (d, form) => {
+            await api(url, 'POST', {
+              name: d.name, jobTitle: d.jobTitle, phone: d.phone || undefined, workDays: d.workDays || undefined,
+              workStart: d.workStart || undefined, workEnd: d.workEnd || undefined,
+            });
+            form.reset(); setAdding(false); reload();
+          }}>
+            <Field label="Name"><input name="name" required maxLength={120} /></Field>
+            <Field label="Work"><input name="jobTitle" required maxLength={60} placeholder="Maid, cook, driver…" list="helper-jobs" /></Field>
+            <datalist id="helper-jobs"><option value="Maid" /><option value="Cook" /><option value="Driver" /><option value="Nanny" /><option value="Caretaker" /><option value="Gardener" /></datalist>
+            <Field label="Phone (optional)"><input name="phone" type="tel" /></Field>
+            <Field label="Days (optional)"><input name="workDays" maxLength={60} placeholder="Mon-Sat" /></Field>
+            <Field label="From (optional)"><input name="workStart" type="time" /></Field>
+            <Field label="To (optional)"><input name="workEnd" type="time" /></Field>
+          </Form>
+        </div>
+      )}
+    </>
   );
 }

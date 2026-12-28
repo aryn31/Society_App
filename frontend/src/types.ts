@@ -107,6 +107,12 @@ export interface FlatDetail extends Omit<FlatRow, 'residents' | 'occupied'> {
   parking_slots: { id: string; number: string; vehicle_id: string | null }[];
 }
 
+export interface FlatHelper {
+  id: string; name: string; phone: string | null; job_title: string; work_days: string | null; work_start: string | null; work_end: string | null;
+}
+
+export interface GateHelper extends FlatHelper { flat_number: string; tower_name: string }
+
 export interface JoinRequest {
   id: string;
   name: string;

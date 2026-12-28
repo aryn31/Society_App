@@ -93,6 +93,19 @@ export interface Database {
     number: string;
     kind: VehicleKind;
   };
+  flat_helper: {
+    id: Generated<string>;
+    society_id: string;
+    flat_id: string;
+    name: string;
+    phone: string | null;
+    job_title: string;
+    work_days: string | null;
+    work_start: string | null;
+    work_end: string | null;
+    added_by: string;
+    created_at: CreatedAt;
+  };
   parking_slot: {
     id: Generated<string>;
     society_id: string;

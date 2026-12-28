@@ -25,6 +25,9 @@ export class GateController {
   @Get('gate/flats') @RequirePermission('gate.work')
   flats(@Param('societyId') societyId: string) { return this.gate.flats(societyId); }
 
+  @Get('gate/helpers') @RequirePermission('gate.work')
+  helpers(@Param('societyId') societyId: string) { return this.gate.helpers(societyId); }
+
   @Post('visitors') @RequirePermission('gate.work')
   walkIn(@Param('societyId') societyId: string, @Body() body: WalkInDto, @CurrentUser() user: Principal) {
     return this.gate.walkIn(societyId, body, user.userId);
