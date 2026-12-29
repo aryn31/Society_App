@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { menu, OPEN_KEY } from '../menuState';
 import { useSession } from '../session';
 import { Brand, Logo, Person } from '../ui';
 
@@ -54,7 +55,6 @@ export interface NavGroup { title: string; items: NavItem[]; open?: boolean }
 const onItem = (pathname: string, [to, , also = []]: NavItem) =>
   [to, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-const OPEN_KEY = 'nav-open';
 const savedOpen = (): Record<string, boolean> => {
   try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, boolean>; } catch { return {}; }
 };
@@ -97,7 +97,6 @@ function NavSection({ group, badges }: { group: NavGroup; badges?: Record<string
 }
 
 /** Every page draws its own menu, so the menu is rebuilt on each click. Remember how far it was scrolled and put it back. */
-let menuScroll = 0;
 
 export function Layout(props: {
   area: 'platform' | 'society';
@@ -113,14 +112,14 @@ export function Layout(props: {
   const { me, signOut } = useSession();
   const { pathname } = useLocation();
   const side = useRef<HTMLElement>(null);
-  useLayoutEffect(() => { if (side.current) side.current.scrollTop = menuScroll; }, []);
+  useLayoutEffect(() => { if (side.current) side.current.scrollTop = menu.scroll; }, []);
   const section = props.groups?.find((g) => g.items.some((item) => onItem(pathname, item)));
   const entry = section?.items.find((item) => onItem(pathname, item));
   const Chip = section ? TONES[section.title]?.icon : undefined;
   const areas = (me?.societies.length ?? 0) + (me?.groups.length ?? 0) + (me?.platformOwner ? 1 : 0);
   return (
     <div className={`shell ${props.area}`}>
-      <aside ref={side} onScroll={(e) => { menuScroll = e.currentTarget.scrollTop; }}>
+      <aside ref={side} onScroll={(e) => { menu.scroll = e.currentTarget.scrollTop; }}>
         <div className="side-head">
           {props.area === 'society' ? (
             <p className="brand society-name"><Logo /> <span>{props.subtitle}</span></p>

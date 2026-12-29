@@ -137,6 +137,14 @@ cd frontend && npm test
 
 ## Changelog
 
+### 29 December 2026 (menu starts fresh after a new login)
+
+- The left menu now starts again from the top, with its headings in their default state, after every sign-in and sign-out. It still keeps its place while you click around during one session. The menu's remembered state is in `frontend/src/menuState.ts`.
+
+### 29 December 2026 (scrollable screenshots on the landing page)
+
+- The product screenshots on the landing page are now whole pages (not just the top of each) inside frames that scroll, so a visitor can scroll through the entire screen: the laptop and phone in the product section, the bookings laptop, and the billing, guard desk, flats and explore pictures. Switching tabs in the product section scrolls the new screen back to the top, and a small hint says the screen can be scrolled. The screenshots were retaken at full height, with sample data.
+
 ### 29 December 2026 (landing page screenshots refreshed)
 
 - Retook the product screenshots on the landing page (overview, billing, guard desk, complaints, flats, bookings, and the two phone views) so they show the app as it looks now, with the new ivory and charcoal look and the current guard desk. They are in `frontend/src/landing/shots/` and still use the sample data.

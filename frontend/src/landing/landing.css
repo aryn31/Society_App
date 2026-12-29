@@ -76,13 +76,14 @@
 .lx .lx-tabs .t em { display: block; font-style: normal; font-family: var(--serif); font-size: 1.15rem; margin-top: .25rem; }
 .lx .lx-devices { position: relative; padding-bottom: 3.2rem; }
 .lx .lx-device.laptop { border: 1px solid rgb(243 239 231 / .14); border-radius: 14px 14px 4px 4px; padding: 10px 10px 14px; background: #1c1e24; box-shadow: 0 50px 90px -40px rgb(0 0 0 / .9); }
-.lx .lx-device.laptop .lx-screen { position: relative; aspect-ratio: 1440 / 900; border-radius: 4px; overflow: hidden; background: #fff; }
-.lx .lx-device.laptop .lx-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0; transform: scale(1.015); transition: opacity .6s ease, transform .9s ease; }
-.lx .lx-device.laptop .lx-screen img.on { opacity: 1; transform: none; }
+.lx .lx-device.laptop .lx-screen { position: relative; aspect-ratio: 1440 / 900; border-radius: 4px; overflow-x: hidden; overflow-y: auto; background: #fff; overscroll-behavior: auto; }
+.lx .lx-device.laptop .lx-screen img { display: none; width: 100%; height: auto; }
+.lx .lx-device.laptop .lx-screen img.on { display: block; animation: lx-in .5s ease; }
 .lx .lx-phone-wrap { position: absolute; right: -1.2rem; bottom: 0; width: clamp(7.5rem, 17%, 11rem); }
 .lx .lx-device.phone { border-radius: 26px; padding: 6px; background: #1c1e24; border: 1px solid rgb(243 239 231 / .2); box-shadow: 0 30px 60px -20px rgb(0 0 0 / .8); }
-.lx .lx-device.phone .lx-screen { aspect-ratio: 390 / 575; border-radius: 21px; overflow: hidden; background: #fff; }
-.lx .lx-device.phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.lx .lx-device.phone .lx-screen { aspect-ratio: 390 / 575; border-radius: 21px; overflow-x: hidden; overflow-y: auto; background: #fff; overscroll-behavior: auto; scrollbar-width: none; }
+.lx .lx-device.phone .lx-screen::-webkit-scrollbar { display: none; }
+.lx .lx-device.phone img { display: block; width: 100%; height: auto; }
 .lx .lx-phone-note { display: block; margin-top: .6rem; text-align: center; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: rgb(243 239 231 / .55); }
 .lx .lx-caption { margin-top: 1.6rem; max-width: 30rem; color: rgb(243 239 231 / .7); }
 
@@ -106,7 +107,6 @@
 .lx .lx-panel ul { display: grid; gap: .55rem; margin: .4rem 0; }
 .lx .lx-panel li { position: relative; padding-left: 1.1rem; font-size: .92rem; color: rgb(243 239 231 / .85); }
 .lx .lx-panel li::before { content: ''; position: absolute; left: 0; top: .7em; width: .5rem; height: 1px; background: var(--acc); }
-.lx .lx-panel img { margin-top: .6rem; border: 1px solid rgb(243 239 231 / .12); aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; width: 100%; }
 .lx .lx-zonelist { display: grid; border-top: 1px solid rgb(243 239 231 / .15); margin-top: .8rem; }
 .lx .lx-zonelist button { display: flex; gap: 1rem; width: 100%; padding: .85rem 0; border-bottom: 1px solid rgb(243 239 231 / .15); font-family: var(--serif); font-size: 1.15rem; transition: padding .25s, color .25s; color: rgb(243 239 231 / .8); }
 .lx .lx-zonelist button:hover { padding-left: .6rem; color: #fff; }
@@ -130,7 +130,7 @@
 .lx .lx-steps { counter-reset: s; display: grid; gap: .5rem; margin-top: 1.6rem; }
 .lx .lx-steps li { counter-increment: s; display: flex; gap: .9rem; padding: .6rem 0; border-top: 1px solid var(--line); font-size: .95rem; }
 .lx .lx-steps li::before { content: counter(s, decimal-leading-zero); font-size: .7rem; letter-spacing: .1em; color: #77756e; padding-top: .25rem; }
-.lx .lx-ch-wide img { width: 100%; border: 1px solid var(--line); box-shadow: 0 40px 70px -45px rgb(13 14 17 / .55); }
+.lx .lx-ch-wide .lx-scroller { box-shadow: 0 40px 70px -45px rgb(13 14 17 / .55); }
 .lx .c3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; background: var(--paper); max-width: none; padding-left: max(clamp(1.1rem, 4vw, 3rem), calc((100% - 84rem) / 2 + clamp(1.1rem, 4vw, 3rem))); padding-right: max(clamp(1.1rem, 4vw, 3rem), calc((100% - 84rem) / 2 + clamp(1.1rem, 4vw, 3rem))); }
 .lx .lx-ledger li { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
 .lx .lx-ledger li:last-child { border-bottom: 1px solid var(--line); }
@@ -146,7 +146,7 @@
 .lx .lx-flow b { font-family: var(--serif); font-weight: 350; font-size: 1.25rem; }
 .lx .lx-flow em { font-style: normal; font-size: .9rem; color: rgb(243 239 231 / .7); }
 .lx .lx-c4-shot { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.lx .lx-c4-shot img { width: 100%; border: 1px solid rgb(243 239 231 / .15); box-shadow: 0 50px 90px -40px #000; }
+.lx .lx-c4-shot .lx-scroller { border-color: rgb(243 239 231 / .15); box-shadow: 0 50px 90px -40px #000; }
 .lx .c5 { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
 .lx .lx-words li { display: grid; gap: .3rem; padding: 1.4rem 0; border-top: 1px solid var(--line); transition: padding .35s ease; }
 .lx .lx-words li:last-child { border-bottom: 1px solid var(--line); }
@@ -247,3 +247,11 @@
   .lx .lx-foot-top { grid-template-columns: 1fr 1fr; } .lx .lx-foot-top > div:first-child { grid-column: 1 / -1; }
   .lx .lx-final h2 { font-size: clamp(2.2rem, 11vw, 3.2rem); }
 }
+
+/* Screenshots that scroll, so a whole page can be read. */
+.lx .lx-scroller { max-height: 34rem; overflow-x: hidden; overflow-y: auto; border: 1px solid var(--line); background: #fff; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: #b9b3a5 transparent; }
+.lx .lx-scroller img { display: block; width: 100%; height: auto; }
+.lx .lx-scroller.small { max-height: 16rem; margin-top: .6rem; border-color: rgb(243 239 231 / .12); }
+.lx .lx-device.laptop .lx-screen { scrollbar-width: thin; scrollbar-color: #b9b3a5 transparent; }
+.lx .lx-screen:focus-visible, .lx .lx-scroller:focus-visible { outline-offset: -2px; }
+.lx .lx-hint { margin-top: .8rem; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: rgb(243 239 231 / .5); }

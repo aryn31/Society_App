@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import * as client from './api';
+import { resetMenu } from './menuState';
 import type { Me } from './types';
 
 interface Session {
@@ -54,14 +55,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string, code?: string) => {
     await client.signIn(email, password, code);
+    resetMenu();
     await reload();
   };
   const signOut = async () => {
     await client.signOut().catch(() => {});
+    resetMenu();
     setMe(null);
   };
   const forget = useCallback(() => {
     client.clearSession();
+    resetMenu();
     setMe(null);
   }, []);
 

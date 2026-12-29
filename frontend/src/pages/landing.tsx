@@ -76,8 +76,16 @@ function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }: { chil
   return <Any ref={ref as React.RefObject<HTMLDivElement>} className={`lx-rev${seen ? ' in' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</Any>;
 }
 
-function Device({ children, kind }: { children: ReactNode; kind: 'laptop' | 'phone' }) {
-  return <div className={`lx-device ${kind}`}><div className="lx-screen">{children}</div></div>;
+/** A device whose screen scrolls, so the whole page can be read. The scroll goes back to the top when `resetKey` changes. */
+function Device({ children, kind, resetKey }: { children: ReactNode; kind: 'laptop' | 'phone'; resetKey?: unknown }) {
+  const screen = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (screen.current) screen.current.scrollTop = 0; }, [resetKey]);
+  return <div className={`lx-device ${kind}`}><div className="lx-screen" ref={screen} tabIndex={0} role="region" aria-label={kind === 'laptop' ? 'Screenshot, scrollable' : 'Phone screenshot, scrollable'}>{children}</div></div>;
+}
+
+/** A screenshot in a frame that scrolls, for the pictures that are not inside a device. */
+function Scroller({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
+  return <div className={`lx-scroller ${className}`} tabIndex={0} role="region" aria-label="Screenshot, scrollable"><img src={src} alt={alt} /></div>;
 }
 
 export function LandingPage() {
@@ -182,11 +190,12 @@ export function LandingPage() {
             ))}
           </ol>
           <div className="lx-devices">
-            <Device kind="laptop">
+            <Device kind="laptop" resetKey={tab}>
               {SHOWCASE.map((s, i) => <img key={s.id} src={s.src} alt={i === tab ? `${s.label}: ${s.title}` : ''} aria-hidden={i !== tab} className={i === tab ? 'on' : undefined} />)}
             </Device>
-            <div className="lx-phone-wrap"><Device kind="phone"><img src={tab % 2 ? mHome : mVisitors} alt="The resident’s view on a phone" /></Device><span className="lx-phone-note">Resident view</span></div>
+            <div className="lx-phone-wrap"><Device kind="phone" resetKey={tab}><img src={tab % 2 ? mHome : mVisitors} alt="The resident’s view on a phone" /></Device><span className="lx-phone-note">Resident view</span></div>
             <p className="lx-caption" aria-live="polite">{SHOWCASE[tab]!.text}</p>
+            <p className="lx-hint">Scroll the screen to see the whole page</p>
           </div>
         </div>
       </section>
@@ -214,7 +223,7 @@ export function LandingPage() {
                 <h3>{info.title}</h3>
                 <p className="lx-panel-lede">{info.text}</p>
                 <ul>{info.points.map((p) => <li key={p}>{p}</li>)}</ul>
-                <img src={info.src} alt={info.alt} />
+                <Scroller src={info.src} alt={info.alt} className="small" />
               </div>
             ) : (
               <div className="lx-panel-in">
@@ -250,7 +259,7 @@ export function LandingPage() {
             <p>Monthly maintenance generated for every flat, by flat type, area or vehicle, with tax, due dates and a one-time late fee. Outstanding dues are visible the moment they arise.</p>
             <ol className="lx-steps"><li>Preview the month</li><li>Issue every bill at once</li><li>Send reminders</li><li>Watch collections arrive</li></ol>
           </Reveal>
-          <Reveal className="lx-ch-wide" delay={80}><img src={billing} alt="The billing page showing billed, collected and pending amounts" /></Reveal>
+          <Reveal className="lx-ch-wide" delay={80}><Scroller src={billing} alt="The billing page showing billed, collected and pending amounts" /></Reveal>
         </article>
 
         <article className="lx-ch c3">
@@ -280,7 +289,7 @@ export function LandingPage() {
               <Reveal as="li" key={t} delay={i * 90}><span>{String(i + 1).padStart(2, '0')}</span><b>{t}</b><em>{d}</em></Reveal>
             ))}
           </ol>
-          <Reveal className="lx-c4-shot" delay={100}><img src={guard} alt="The guard desk" /></Reveal>
+          <Reveal className="lx-c4-shot" delay={100}><Scroller src={guard} alt="The guard desk" /></Reveal>
         </article>
 
         <article className="lx-ch c5">
@@ -296,7 +305,7 @@ export function LandingPage() {
         </article>
 
         <article className="lx-ch c6">
-          <Reveal className="lx-ch-wide"><img src={property} alt="The flats list with type, area and who lives there" /></Reveal>
+          <Reveal className="lx-ch-wide"><Scroller src={property} alt="The flats list with type, area and who lives there" /></Reveal>
           <Reveal className="lx-ch-text" delay={80}>
             <span className="lx-num">06</span><h3>{chapters[5]}</h3>
             <p>Each flat’s type, area, owner or tenant, the people who live there, and the vehicles and parking that go with it, always current.</p>
