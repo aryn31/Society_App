@@ -9,7 +9,29 @@ import { SocietyLayout, useSociety } from './society';
 
 const REFRESH_SECONDS = 10;
 const dial = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
+/** "12 min", "3 h 5 min", "2 days 4 h": how long someone has waited. */
+const waited = (min: number) => (min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`);
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '');
+
+/** Only the form for someone at the gate, opened from the menu. */
+export function GateVisitorPage() {
+  const { worksGate } = useSociety();
+  return <SocietyLayout allowed={worksGate}><GateVisitor /></SocietyLayout>;
+}
+
+function GateVisitor() {
+  const { path } = useSociety();
+  const [sent, setSent] = useState(0);
+  return (
+    <>
+      <header>
+        <div><h1>Visitor at the gate</h1><p className="muted">Someone is here with no announcement. The flat is asked to allow or deny; nobody is let in until it says yes.</p></div>
+      </header>
+      {sent > 0 && <div className="note success" role="status">Sent. The flat has been asked. <Link to={`${path}/guard`}>See it on the guard desk</Link></div>}
+      <WalkInForm key={sent} onDone={() => setSent((n) => n + 1)} />
+    </>
+  );
+}
 
 export function GuardDeskPage() {
   const { worksGate } = useSociety();
@@ -22,7 +44,6 @@ function GuardDesk() {
   const parking = useLoad<ParkingOverview>(`${base}/parking`);
   const helpers = useLoad<GateHelper[]>(`${base}/gate/helpers`);
   const [helperSearch, setHelperSearch] = useState('');
-  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
 
@@ -62,10 +83,8 @@ function GuardDesk() {
             {desk.error ? 'No connection. Trying again…' : updated ? `Updates by itself every ${REFRESH_SECONDS} seconds. Last update ${updated.toLocaleTimeString('en-IN')}.` : 'Loading…'}
           </p>
         </div>
-        <button className="primary big" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Visitor at the gate'}</button>
       </header>
       <ErrorNote error={error} />
-      {adding && <WalkInForm onDone={() => { setAdding(false); desk.reload(); }} />}
 
       <div className="desk-counts" role="list">
         {counts.map(([label, n, tone, emoji]) => (
@@ -87,13 +106,14 @@ function GuardDesk() {
           {d?.waiting.map((v) => (
             <li key={v.id} className={v.unanswered ? 'unanswered' : undefined}>
               {who(v)}
+              {v.purpose && <p className="wait-purpose">{v.purpose}</p>}
               <span className="visitor-state">
-                {v.unanswered ? <span className="pulse-badge">No answer · {v.waiting_minutes} min</span> : <small>Waiting {v.waiting_minutes} min</small>}
+                {v.unanswered ? <span className="pulse-badge">No answer · {waited(v.waiting_minutes ?? 0)}</span> : <small>Waiting {waited(v.waiting_minutes ?? 0)}</small>}
               </span>
               {v.unanswered && (
                 <span className="call-row">
                   {v.flat_phones?.length ? v.flat_phones.map((p) => (
-                    <a key={p.phone} className="call-button" href={dial(p.phone)}><Phone size={16} aria-hidden="true" />Call {p.name}</a>
+                    <a key={p.phone} className="call-button" href={dial(p.phone)}><Phone size={16} aria-hidden="true" /><span>Call {p.name}<small>{p.phone}</small></span></a>
                   )) : <small>No phone number on file for this flat.</small>}
                 </span>
               )}

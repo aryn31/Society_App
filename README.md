@@ -137,6 +137,37 @@ cd frontend && npm test
 
 ## Changelog
 
+### 29 December 2026 (visitor at the gate: its own page)
+
+- "Visitor at the gate" is an entry in the left menu, right under "Guard desk" (guards and admins). It opens a page with only the form for someone at the gate; after sending, the form clears for the next visitor and a note links back to the guard desk. The button that used to sit at the top of the desk is gone.
+### 29 December 2026 (side menu keeps its scroll position)
+
+- Clicking an entry in the left menu no longer sends the menu back to its top. Each page draws its own menu, so it was being rebuilt (and reset) on every click; it now remembers how far it was scrolled and restores that. This is for every menu, including the platform owner's.
+
+### 29 December 2026 (guard desk: waiting for an answer)
+
+- Tidied the "Waiting for an answer" section. The wait is now in words ("12 min", "3 h 5 min", "2 d 4 h") instead of a raw number of minutes, a visitor who has not been answered gets a clear red-edged row (no more overhanging pink block), the visitor's purpose is shown when there is one, and each call button shows the person's name and their phone number. On a phone the call buttons are full width.
+
+### 29 December 2026 (scroll to top on a new page)
+
+- Opening another page now starts at its top. Before, the page kept the scroll position of the one before it (for example, opening Plans from far down Societies landed you halfway down). This applies to the whole app, platform owner pages included. Links that jump to a section on the same page (`#...`) are left alone.
+
+### 29 December 2026 (app styled like the landing page)
+
+- The rest of the site now matches the landing page: an ivory background, a charcoal side menu with a thin ivory bar on the current page, serif page titles, square corners, hairline borders and no shadows, ink-coloured buttons and links, grey tiles and chips, and no emoji or coloured bands on titles. The sign-in, join, reset and area chooser pages use the same look. Status colours (overdue, paid, errors) are kept. It is all in `frontend/src/theme-landing.css`, loaded after `styles.css`; removing its import in `main.tsx` brings back the old look.
+
+### 29 December 2026 (create a group)
+
+- The platform owner's menu has a new "Create group" entry. It opens a page to name a new group, optionally give it a first manager (the email of an existing account) and pick societies that are not in a group yet, all in one go. The Groups page lists the groups, and its old "New group" box is replaced by a link to the new page.
+
+### 28 December 2026 (page transitions)
+
+- Pages now ease in when you navigate: the page content in the signed-in app slides up and fades in while the side menu stays put, the sign-in and join cards ease in, and the landing page fades in. Switching tabs inside a page does not replay it. It is off for people who have reduced motion turned on. The styles are at the end of `frontend/src/styles.css`.
+
+### 28 December 2026 (landing page, photographic)
+
+- Rebuilt the public landing page with real photographs and real product screens: a hero that slowly pushes in on an apartment waterfront and dissolves to a tower, a statement that reads in as you scroll, a product section with laptop and phone frames (six real screens), an explore-by-area section, eight feature chapters each laid out differently, a trust and security section, a closing call to action and a footer. There are no 3D models (no suitable free, commercially usable ones were found), no pricing (there is none on the site) and no invented customers, numbers or certifications. Everything is in `frontend/src/pages/landing.tsx` and `frontend/src/landing/` (styles, photos from `docs/`, screenshots of the app with sample data); the rest of the app is unchanged. "Schedule a demo" opens an email to `VITE_CONTACT_EMAIL` if set in `frontend/.env`, otherwise it scrolls to the sign-in options.
+
 ### 28 December 2026 (landing page header)
 
 - Fixed the "Open dashboard" button hanging out of the header on the landing page (it is longer than "Sign in"). The header now has more room when scrolled, keeps the button whole, and shrinks its text on small phones.

@@ -943,3 +943,35 @@ main > .content { flex: 1 0 auto; width: 100%; }
   .land-nav .button { padding: .45rem .7rem; font-size: .82rem; }
   .land-nav .brand { font-size: .92rem; gap: .4rem; }
 }
+
+/* Page transitions: each page eases in when you navigate to it. The menu stays put; only the page content moves. */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
+.shell .content { animation: page-in .38s cubic-bezier(.2, .7, .2, 1) both; }
+.backdrop .card, .form-wrap { animation: page-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+.lx { animation: page-fade .45s ease both; }
+/* The sign-in, join and reset pages: the photo fades in, its caption rises, then the form's parts follow one by one. */
+.split { animation: page-fade .5s ease both; }
+.split .photo { animation: page-fade .9s ease both; }
+.split .photo .caption { animation: page-in .8s .25s cubic-bezier(.2, .7, .2, 1) both; }
+.form-wrap > * { animation: page-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.form-wrap > :nth-child(2) { animation-delay: .06s; } .form-wrap > :nth-child(3) { animation-delay: .12s; }
+.form-wrap > :nth-child(4) { animation-delay: .18s; } .form-wrap > :nth-child(5) { animation-delay: .24s; }
+.form-wrap > :nth-child(n+6) { animation-delay: .3s; }
+.form-wrap { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .shell .content, .backdrop .card, .lx, .split, .split .photo, .split .photo .caption, .form-wrap > * { animation: none; }
+}
+
+/* Waiting for an answer: one clear row per visitor, the wait time in words, and the numbers to call. */
+.visitors li.unanswered { background: #fbf1ee; margin: 0; padding: 1rem 1rem 1rem 1.1rem; border-radius: 3px; border-left: 4px solid #c4493f; border-top-color: transparent; }
+.visitors li + li.unanswered, .visitors li.unanswered + li { margin-top: .6rem; border-top-color: transparent; }
+.visitors li.unanswered .call-row { margin-top: .2rem; }
+.wait-purpose { flex-basis: 100%; margin: -.3rem 0 0 3.2rem; color: var(--muted); font-size: .88rem; }
+.call-button { align-items: center; border-radius: 3px; background: #fff; }
+.call-button span { display: grid; line-height: 1.2; }
+.call-button small { font-weight: 500; font-size: .78rem; color: #8a5a55; }
+@media (max-width: 760px) { .visitors li.unanswered { padding: .9rem .8rem .9rem .9rem; } .wait-purpose { margin-left: 0; } .call-button { flex: 1 1 100%; justify-content: center; } }
+
+/* Room between a page's main button and what follows it. */
+.action-gap { margin-bottom: 1.4rem; }

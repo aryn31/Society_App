@@ -1,6 +1,6 @@
 import { Building2, CircleCheck, Clock, IndianRupee, Plus, Settings2, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { PlatformDashboard, Society, SocietyGroup } from '../types';
 import { Badge, BarChart, ConfirmButton, ErrorNote, Field, Form, formatDate, formatMoney, monthFull, monthLabel, Person, Select, Stat, Table, useLoad, usePaged } from '../ui';
@@ -13,7 +13,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     <Layout
       area="platform"
       subtitle="Super Admin"
-      links={[['/platform/dashboard', 'Dashboard'], ['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/plans', 'Plans'], ['/platform/support', 'Support'], ['/platform/audit-log', 'Audit log']]}
+      links={[['/platform/dashboard', 'Dashboard'], ['/platform/societies', 'Societies'], ['/platform/groups', 'Groups'], ['/platform/groups/new', 'Create group'], ['/platform/plans', 'Plans'], ['/platform/support', 'Support'], ['/platform/audit-log', 'Audit log']]}
     >
       {children}
     </Layout>
@@ -115,16 +115,7 @@ export function GroupsPage() {
       <header><h1>Groups of societies</h1></header>
       <p className="muted">Put the societies of one management company under a single group.</p>
       <ErrorNote error={groups.error ?? societies.error} />
-      <div className="card narrow">
-        <h2>New group</h2>
-        <Form button="Add group" submit={async (d, form) => {
-          await api('/platform/groups', 'POST', { name: d.name });
-          form.reset();
-          reload();
-        }}>
-          <Field label="Group name"><input name="name" required maxLength={80} /></Field>
-        </Form>
-      </div>
+      <p><Link to="/platform/groups/new">Create a new group</Link></p>
       {groups.data?.length === 0 && <p className="muted">No groups yet.</p>}
       {groups.data?.map((g) => (
         <section key={g.id} className="card spaced-card">
@@ -242,6 +233,38 @@ export function DashboardPage() {
           </div>
         </>
       )}
+    </PlatformLayout>
+  );
+}
+
+/** Make a new group, and optionally give it its first manager and societies straight away. */
+export function CreateGroupPage() {
+  const navigate = useNavigate();
+  const societies = useLoad<(Society & { group_id: string | null })[]>('/platform/societies?limit=200');
+  const ungrouped = societies.data?.filter((s) => !s.group_id) ?? [];
+  return (
+    <PlatformLayout>
+      <header><h1>Create a group</h1></header>
+      <p className="muted">A group puts the societies of one management company together, under managers who can look after all of them.</p>
+      <ErrorNote error={societies.error} />
+      <div className="card narrow">
+        <Form button="Create group" submit={async (d, form) => {
+          const created = await api<{ id: string }>('/platform/groups', 'POST', { name: d.name });
+          if (d.email) await api(`/platform/groups/${created.id}/managers`, 'POST', { email: d.email });
+          const picked = [...form.querySelectorAll<HTMLInputElement>('input[data-society]:checked')].map((el) => el.value);
+          for (const societyId of picked) await api(`/platform/societies/${societyId}/group`, 'PUT', { groupId: created.id });
+          navigate('/platform/groups');
+        }}>
+          <Field label="Group name"><input name="name" required maxLength={80} /></Field>
+          <Field label="First manager's email (optional, an existing account)"><input name="email" type="email" /></Field>
+          {ungrouped.length > 0 && (
+            <fieldset>
+              <legend className="muted">Societies to add (optional)</legend>
+              <div className="checks">{ungrouped.map((s) => <label key={s.id}><input data-society type="checkbox" value={s.id} />{s.name}</label>)}</div>
+            </fieldset>
+          )}
+        </Form>
+      </div>
     </PlatformLayout>
   );
 }

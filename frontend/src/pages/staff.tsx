@@ -37,7 +37,7 @@ function StaffList({ base, manage }: { base: string; manage: boolean }) {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      {manage && <div><button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add staff'}</button></div>}
+      {manage && <div className="action-gap"><button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add staff'}</button></div>}
       {adding && (
         <div className="card narrow">
           <Form button="Add staff" submit={async (d) => {
@@ -130,7 +130,7 @@ function Vendors({ base, manage }: { base: string; manage: boolean }) {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      {manage && <div><button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add vendor'}</button></div>}
+      {manage && <div className="action-gap"><button className="primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add vendor'}</button></div>}
       {adding && (
         <div className="card narrow">
           <Form button="Add vendor" submit={async (d) => {

@@ -1,18 +1,18 @@
 import {
   Building2, ChevronDown, CreditCard, FileClock, Home, LifeBuoy, LogOut, Megaphone, MessageSquareWarning,
-  DoorOpen, ShieldCheck, CalendarDays, Vote, FileText, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight,
+  DoorOpen, ShieldCheck, CalendarDays, Vote, FileText, Siren, PackageSearch, Bell, Receipt, Car, Landmark, PartyPopper, Ban, Search, Layers, Sliders, Network, Repeat, Settings, UserPlus, TrendingUp, Users, Wallet, Wrench, HardHat, LayoutDashboard, ArrowLeftRight, FolderPlus,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../session';
 import { Brand, Logo, Person } from '../ui';
 
 const ICONS: Record<string, LucideIcon> = {
-  'My flat': DoorOpen, Gate: DoorOpen, 'Guard desk': ShieldCheck, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
+  'My flat': DoorOpen, Gate: DoorOpen, 'Guard desk': ShieldCheck, 'Visitor at the gate': UserPlus, Parking: Car, Events: CalendarDays, Polls: Vote, Documents: FileText, 'Emergency contacts': Siren, 'Lost & found': PackageSearch, 'My visitors': Users, 'Join requests': UserPlus, Settings, Overview: Home, Members: Users, 'Audit log': FileClock, Societies: Building2,
   Property: Building2, Billing: Receipt, Complaints: MessageSquareWarning, Maintenance: Wrench,
   'Staff & Vendors': HardHat, Accounts: Wallet, Community: Megaphone, Dashboard: LayoutDashboard, Plans: CreditCard,
-  Notices: Megaphone, Notifications: Bell, Vehicles: Car, Towers: Landmark, Clubhouse: PartyPopper, Bookings: PartyPopper, Blacklist: Ban, 'Directory': Search, Groups: Network,
+  Notices: Megaphone, Notifications: Bell, Vehicles: Car, Towers: Landmark, Clubhouse: PartyPopper, Bookings: PartyPopper, Blacklist: Ban, 'Directory': Search, Groups: Network, 'Create group': FolderPlus,
   'Charges & settings': Sliders, 'Admin log': Layers, 'Audit logs': FileClock,
   Subscriptions: Repeat, Revenue: TrendingUp, Support: LifeBuoy,
 };
@@ -38,7 +38,7 @@ const EMOJI: Record<string, string> = {
   Maintenance: '🔧', 'Staff & Vendors': '🧑‍🔧', Gate: '🚪', Parking: '🅿️', Blacklist: '🚫', 'Emergency contacts': '🚨',
   Notices: '📣', Complaints: '📝', Events: '🎉', Polls: '🗳️', Documents: '📄', Bookings: '🏛️', 'Lost & found': '🔎',
   'My flat': '🏠', 'My visitors': '🤝', Support: '🛟', Settings: '⚙️', 'Audit logs': '🔍', 'Guard desk': '🛡️',
-  Notifications: '🔔', Dashboard: '📊', Societies: '🏘️', Groups: '🌐', Plans: '🏷️', 'Audit log': '🔍',
+  Notifications: '🔔', Dashboard: '📊', Societies: '🏘️', Groups: '🌐', 'Create group': '➕', Plans: '🏷️', 'Audit log': '🔍',
 };
 const toneStyle = (title?: string, emoji?: string): CSSProperties | undefined => {
   const t = title ? TONES[title] : undefined;
@@ -96,6 +96,9 @@ function NavSection({ group, badges }: { group: NavGroup; badges?: Record<string
   );
 }
 
+/** Every page draws its own menu, so the menu is rebuilt on each click. Remember how far it was scrolled and put it back. */
+let menuScroll = 0;
+
 export function Layout(props: {
   area: 'platform' | 'society';
   subtitle: string;
@@ -109,13 +112,15 @@ export function Layout(props: {
 }) {
   const { me, signOut } = useSession();
   const { pathname } = useLocation();
+  const side = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { if (side.current) side.current.scrollTop = menuScroll; }, []);
   const section = props.groups?.find((g) => g.items.some((item) => onItem(pathname, item)));
   const entry = section?.items.find((item) => onItem(pathname, item));
   const Chip = section ? TONES[section.title]?.icon : undefined;
   const areas = (me?.societies.length ?? 0) + (me?.groups.length ?? 0) + (me?.platformOwner ? 1 : 0);
   return (
     <div className={`shell ${props.area}`}>
-      <aside>
+      <aside ref={side} onScroll={(e) => { menuScroll = e.currentTarget.scrollTop; }}>
         <div className="side-head">
           {props.area === 'society' ? (
             <p className="brand society-name"><Logo /> <span>{props.subtitle}</span></p>

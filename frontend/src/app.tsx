@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import countryside from './assets/countryside.jpg';
 import { AcceptInvitePage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/auth';
 import { BillingPage } from './pages/billing';
@@ -8,7 +8,7 @@ import { AccountsPage } from './pages/accounts';
 import { ContactsPage } from './pages/contacts';
 import { DocumentsPage, LostFoundPage } from './pages/board';
 import { EventsPage, PollsPage } from './pages/engage';
-import { GuardDeskPage } from './pages/guard';
+import { GateVisitorPage, GuardDeskPage } from './pages/guard';
 import { PlatformSupportPage, SupportPage } from './pages/support';
 import { ParkingPage } from './pages/parking';
 import { GatePage, MyVisitorsPage } from './pages/gate';
@@ -22,7 +22,7 @@ import { GroupPage } from './pages/group';
 import { JoinPage } from './pages/join';
 import { LandingPage } from './pages/landing';
 import { LookupPage, TowersPage, VehiclesPage } from './pages/people';
-import { DashboardPage, GroupsPage, PlatformAuditPage, SocietiesPage } from './pages/platform';
+import { CreateGroupPage, DashboardPage, GroupsPage, PlatformAuditPage, SocietiesPage } from './pages/platform';
 import { PlansPage, PlatformSocietyPage } from './pages/plans';
 import { FlatPage, MyFlatPage, PropertyPage } from './pages/property';
 import { RequestsPage, SettingsPage } from './pages/settings';
@@ -83,9 +83,17 @@ function PlatformOnly({ children }: { children: ReactNode }) {
   return useSession().me?.platformOwner ? children : <Navigate to="/home" replace />;
 }
 
+/** A new page starts at its top, instead of keeping the scroll position of the page before it. */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <SessionProvider>
         <Toasts />
         <Routes>
@@ -101,6 +109,7 @@ export function App() {
           <Route path="/platform/societies" element={<SignedIn><PlatformOnly><SocietiesPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/societies/:societyId" element={<SignedIn><PlatformOnly><PlatformSocietyPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/groups" element={<SignedIn><PlatformOnly><GroupsPage /></PlatformOnly></SignedIn>} />
+          <Route path="/platform/groups/new" element={<SignedIn><PlatformOnly><CreateGroupPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/plans" element={<SignedIn><PlatformOnly><PlansPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/support" element={<SignedIn><PlatformOnly><PlatformSupportPage /></PlatformOnly></SignedIn>} />
           <Route path="/platform/audit-log" element={<SignedIn><PlatformOnly><PlatformAuditPage /></PlatformOnly></SignedIn>} />
@@ -123,6 +132,7 @@ export function App() {
           <Route path="/society/:societyId/clubhouse" element={<SignedIn><ClubhousePage /></SignedIn>} />
           <Route path="/society/:societyId/blacklist" element={<SignedIn><BlacklistPage /></SignedIn>} />
           <Route path="/society/:societyId/guard" element={<SignedIn><GuardDeskPage /></SignedIn>} />
+          <Route path="/society/:societyId/guard/new" element={<SignedIn><GateVisitorPage /></SignedIn>} />
           <Route path="/society/:societyId/gate" element={<SignedIn><GatePage /></SignedIn>} />
           <Route path="/society/:societyId/my-visitors" element={<SignedIn><MyVisitorsPage /></SignedIn>} />
           <Route path="/society/:societyId/documents" element={<SignedIn><DocumentsPage /></SignedIn>} />

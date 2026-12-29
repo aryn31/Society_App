@@ -1,0 +1,89 @@
+/* The app dressed like the landing page: ivory and charcoal, editorial serif titles, hairline borders and square corners.
+   Loaded after styles.css, so it wins. To go back to the old look, remove its import in main.tsx.
+   The landing page itself (.lx) has its own styles and is not touched. */
+:root {
+  --accent: #0d0e11;
+  --accent-strong: #000;
+  --accent-soft: #ece7db;
+  --warm: #6b6a64;
+  --warm-strong: #3d3c38;
+  --warm-soft: #ece7db;
+  --side: #0d0e11;
+  --ink: #0d0e11;
+  --muted: #6b6a64;
+  --line: #d9d4c8;
+  --bg: #f3efe7;
+  --card: #faf8f3;
+  --radius: 3px;
+  --shadow: none;
+  --serif: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+}
+body { background: var(--bg); }
+.card, .shell .card { box-shadow: none; border-color: var(--line); background: var(--card); }
+input, select, textarea, .shell input, .shell textarea, .shell .select-trigger { border-radius: 2px; border-color: #c9c3b5; background: #fffdf8; }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgb(169 155 255 / .35); }
+:focus-visible { outline-color: #a99bff; }
+button, .shell button { border-radius: 2px; border-color: #c9c3b5; background: #fffdf8; }
+button:hover:not(:disabled), .shell button:hover:not(:disabled) { background: #ece7db; }
+button.primary, .shell button.primary { background: var(--ink); border-color: var(--ink); color: #f3efe7; box-shadow: none; }
+button.primary:hover:not(:disabled), .shell button.primary:hover:not(:disabled) { background: #2a2c33; border-color: #2a2c33; }
+a { font-weight: 500; }
+
+/* Titles: the landing page's serif, light and tight. */
+.shell h1, .content > header h1, .split h1, .backdrop h1, .greeting h1 { font-family: var(--serif); font-weight: 350; letter-spacing: -.025em; font-variation-settings: 'opsz' 144; }
+.shell h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); }
+.shell h2 { font-weight: 600; letter-spacing: -.005em; }
+.shell .hero h1, .shell .stat strong, .shell .stat-value { font-family: var(--serif); font-weight: 350; }
+.shell th { letter-spacing: .1em; }
+
+/* Menu: charcoal, ivory text, a thin ivory bar on the current page. */
+.shell > aside, .shell.platform > aside { background: var(--side); }
+.shell .logo { background: #f3efe7; color: #0d0e11; border-radius: 3px; }
+aside .logo { box-shadow: none; }
+nav a.active, .shell nav a.active { background: rgb(243 239 231 / .1); box-shadow: inset 2px 0 0 #f3efe7; }
+.nav-group-head .dot { display: none; }
+.nav-group-head { letter-spacing: .14em; }
+.pill, nav a .pill, .nav-group-head .pill { background: #f3efe7; color: #0d0e11; }
+.account { background: rgb(243 239 231 / .06); border-radius: 3px; }
+.account-actions a, .account-actions button { border-radius: 2px; }
+
+/* Every section the same neutral: no coloured bands, no emoji. */
+.nav-group, main { --tone: #0d0e11 !important; --tone-soft: #ece7db !important; --emoji: '' !important; }
+.content > header h1::before { content: none !important; }
+.content > header { padding: 0; background: none; border-left: 0; border-radius: 0; margin-bottom: 1.6rem; }
+.crumb { letter-spacing: .08em; text-transform: uppercase; font-size: .72rem; }
+.crumb-icon { background: none; width: auto; height: auto; color: var(--muted); }
+.crumb strong { color: var(--ink); }
+
+/* Figures, chips and avatars in warm greys. */
+.stats .stat:hover { transform: none; box-shadow: none; }
+.stat-icon, .stats .stat:nth-child(n) .stat-icon, .empty-icon { background: #ece7db; color: #3d3c38; border-radius: 3px; }
+.chip, .avatar, .date-badge { background: #ece7db; color: #3d3c38; }
+.attn.saffron { background: #ece7db; border-color: var(--line); color: #3d3c38; }
+.desk-count.waiting { background: #ece7db; border-color: var(--line); } .desk-count.waiting strong { color: var(--ink); }
+.desk-card.waiting { border-top-color: var(--ink); } .desk-card.waiting h2 svg { color: var(--ink); }
+.poll-option.lead { background: #ece7db; border-color: var(--ink); }
+.shell tbody tr:hover { background: #f0ebdf; }
+.tabs button.on, .shell .tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs a.active { color: var(--ink); border-bottom-color: var(--ink); }
+.shell .hero::before { background: linear-gradient(180deg, rgb(13 14 17 / .1) 30%, rgb(13 14 17 / .7)); }
+.shell .hero { border-radius: 3px; }
+
+/* Sign-in, join, reset and the area chooser: the same editorial look as the landing page. */
+.split, .panel { background: var(--bg); }
+.photo { border-radius: 3px; }
+.photo::before { background: linear-gradient(180deg, rgb(13 14 17 / .55), rgb(13 14 17 / 0) 35%, rgb(13 14 17 / 0) 45%, rgb(13 14 17 / .85)); }
+.photo .logo { background: rgb(243 239 231 / .16); }
+.caption p { font-family: var(--serif); font-weight: 300; letter-spacing: -.02em; font-variation-settings: 'opsz' 144; }
+.form-wrap h1 { font-size: 2.1rem; }
+.logo { border-radius: 3px; }
+.backdrop .card { border-radius: 3px; background: var(--card); }
+.areas a { border-radius: 2px; }
+.areas a:hover { background: #ece7db; border-color: var(--ink); }
+.form-wrap .brand .logo, .page-foot .logo { background: var(--ink); color: #f3efe7; }
+
+/* Buttons inside the dark menu stay see-through (the rule above is for buttons on ivory). */
+.shell aside button, .shell aside button:hover:not(:disabled) { background: none; border-color: transparent; color: inherit; }
+.shell aside .nav-group-head { color: rgb(243 239 231 / .62); }
+.shell aside .account-actions button, .shell aside .account-actions a { border: 1px solid rgb(243 239 231 / .22); color: #f3efe7; background: none; }
+.shell aside .account-actions button:hover:not(:disabled), .shell aside .account-actions a:hover { background: rgb(243 239 231 / .1); }

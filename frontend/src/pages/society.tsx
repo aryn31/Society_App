@@ -73,7 +73,7 @@ export function SocietyLayout({ allowed = true, children }: { allowed?: boolean;
   if (!membership || !allowed) return <Navigate to="/home" replace />;
   // Always in view: the home page, the guard's own screen, and the inbox.
   const links: [string, string][] = [[path, 'Overview']];
-  if (worksGate) links.push([`${path}/guard`, 'Guard desk']);
+  if (worksGate) links.push([`${path}/guard`, 'Guard desk'], [`${path}/guard/new`, 'Visitor at the gate']);
   links.push([`${path}/notifications`, 'Notifications']);
 
   const community: NavItem[] = [
