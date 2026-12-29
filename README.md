@@ -137,6 +137,10 @@ cd frontend && npm test
 
 ## Changelog
 
+### 29 December 2026 (landing page screenshots refreshed)
+
+- Retook the product screenshots on the landing page (overview, billing, guard desk, complaints, flats, bookings, and the two phone views) so they show the app as it looks now, with the new ivory and charcoal look and the current guard desk. They are in `frontend/src/landing/shots/` and still use the sample data.
+
 ### 29 December 2026 (visitor at the gate: its own page)
 
 - "Visitor at the gate" is an entry in the left menu, right under "Guard desk" (guards and admins). It opens a page with only the form for someone at the gate; after sending, the form clears for the next visitor and a note links back to the guard desk. The button that used to sit at the top of the desk is gone.
