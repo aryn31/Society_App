@@ -137,6 +137,9 @@ cd frontend && npm test
 
 ## Changelog
 
+### 30 December 2026 (new photo on the landing page)
+
+- The new photo from `docs/` (`pexels-robertkso-15048771.jpg`, houses with parked cars) is now the background of the closing "Make your society smarter starting today" section on the landing page, under a dark overlay so the text stays readable. It replaces the waterfront photo there, so the page has no extra content. A web-sized copy is at `frontend/src/landing/homes.jpg`.
 ### 29 December 2026 (menu starts fresh after a new login)
 
 - The left menu now starts again from the top, with its headings in their default state, after every sign-in and sign-out. It still keeps its place while you click around during one session. The menu's remembered state is in `frontend/src/menuState.ts`.

@@ -180,7 +180,7 @@
 .lx .lx-sec-list span { color: rgb(243 239 231 / .72); font-size: .94rem; }
 
 /* Conversion */
-.lx .lx-final { position: relative; background-size: cover; background-position: center 60%; color: var(--ivory); padding: clamp(6rem, 18vh, 11rem) clamp(1.1rem, 4vw, 3rem); isolation: isolate; }
+.lx .lx-final { position: relative; background-size: cover; background-position: center 72%; color: var(--ivory); padding: clamp(6rem, 18vh, 11rem) clamp(1.1rem, 4vw, 3rem); isolation: isolate; }
 .lx .lx-final::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(13 14 17 / .86), rgb(13 14 17 / .62)); }
 .lx .lx-final-in { max-width: 84rem; margin: 0 auto; display: grid; gap: 1.6rem; justify-items: start; }
 .lx .lx-final h2 { font-size: clamp(2.4rem, 6.2vw, 5.4rem); line-height: 1; max-width: 14ch; }

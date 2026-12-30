@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import homes from '../landing/homes.jpg';
 import lakeside from '../landing/lakeside.jpg';
 import tower from '../landing/tower.jpg';
 import billing from '../landing/shots/billing.jpg';
@@ -361,7 +362,7 @@ export function LandingPage() {
       </section>
 
       {/* Conversion */}
-      <section id="demo" className="lx-final" style={{ backgroundImage: `url(${lakeside})` }}>
+      <section id="demo" className="lx-final" style={{ backgroundImage: `url(${homes})` }}>
         <div className="lx-final-in">
           <Reveal><h2>Make your society smarter starting today.</h2></Reveal>
           <Reveal delay={80}><p>Bring your residents, management, maintenance, and community operations together on one intelligent platform.</p></Reveal>
